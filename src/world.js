@@ -1,0 +1,65 @@
+
+const REALM_FACTIONS=["Free settlements","Northwatch","Iron Crown","Western League","Green March","Sable Duchy","Eastern Dominion","Your kingdom"];
+function realmRandom(seed){let n=seed>>>0;return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296)}
+function newRealm(seed=72941){
+ const rand=realmRandom(seed),p=["Ash","Oak","Raven","Iron","Black","West","East","North","High","Stone","Elm","Green","White","Red","Fox","Wolf","Pine","Gold","Silver","Dun","Grey","Hawk","Kings","River","Thorn"],q=["ford","hold","wick","vale","watch","moor","field","stead","brook","bridge","crest","haven","gate","wood","dale","port","hill","bury","march","keep"];
+ const cells=Array.from({length:625},(_,i)=>i).filter(i=>i!==312);for(let i=cells.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
+ const towns=[{id:0,name:"Ashford",x:12,y:12,owner:7,level:1,loyalty:100,wall:1,troops:0,r:[0,0,0,0,0],bonus:0}];
+ for(let i=1;i<500;i++){let cell=cells[i-1],x=cell%25,y=Math.floor(cell/25),near=Math.hypot(x-12,y-12)<4,owner=near||rand()<.52?0:1+Math.floor(rand()*6),level=near?1:1+Math.floor(rand()*3);towns.push({id:i,name:p[(i-1)%25]+q[Math.floor((i-1)/25)],x,y,owner,level,loyalty:100,wall:owner?level:0,troops:near?2+Math.floor(rand()*4):5+Math.floor(rand()*level*5),r:[50,70,80,60,35].map(v=>v*level),bonus:Math.floor(rand()*5)})}
+ return {seed,towns,missions:[],reports:[],intel:{},next:1,round:0,nobles:0,wounded:{},diplomacy:{},nobleReady:0}
+}
+function realmState(s){return s.world ||= newRealm()}
+function realmReport(s,t){let w=realmState(s);w.reports.unshift({at:Math.floor(s.time),text:t});w.reports=w.reports.slice(0,100);log(s,t)}
+function realmDistance(a,b){return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+function realmDefense(t,a){return t.troops*5+Math.max(0,t.wall*12-siegePower(a))}
+function realmArmy(s,pct){return Object.fromEntries(UNITS.map(u=>[u[0],Math.floor(s.u[u[0]]*pct/100)]))}
+function realmAway(s){return realmState(s).missions.reduce((n,m)=>n+crew(m.army||{}),0)}
+function realmWounded(s){return crew(realmState(s).wounded)}
+function realmOrder(s,kind,id,pct=50){
+ let w=realmState(s),t=w.towns[id],home=w.towns[0];if(!t||id===0)return "Select another settlement.";
+ if(!["scout","raid","conquer","support","transfer"].includes(kind))return "Unknown command.";
+ if(w.missions.some(m=>m.target===id&&m.kind===kind))return "An order is already active.";
+ if(kind==="scout"){if(t.owner===7)return "You own this settlement.";if(!pay(s,[10,0,0,0,0]))return "Need 10 gold.";w.missions.push({id:w.next++,kind,target:id,left:Math.ceil(realmDistance(home,t)*12),army:{}});return ""}
+ if(kind==="transfer"){if(t.owner!==7)return "You do not own this settlement.";let take=t.r.map((v,i)=>Math.min(v,Math.max(0,storage(s)-s.r[i]),100));if(!take.some(Boolean))return "Nothing to collect.";take.forEach((v,i)=>{t.r[i]-=v;s.r[i]+=v});return ""}
+ if(!Number.isInteger(pct)||pct<1||pct>100)return "Choose an army percentage from 1 to 100.";
+ if(kind==="support"&&t.owner!==7)return "Only your holdings can receive support.";
+ if(kind!=="support"&&t.owner===7)return "You already own this settlement.";
+ if(kind!=="support"&&w.diplomacy[t.owner]==="truce")return "A truce is active.";
+ if(kind==="conquer"&&(s.b.academy<1||w.nobles<1))return "Train a noble at the Royal Academy first.";
+ const army=realmArmy(s,pct);if(!crew(army))return "Not enough available troops.";
+ if(kind==="conquer")w.nobles--;for(const k in army)s.u[k]-=army[k];
+ w.missions.push({id:w.next++,kind,target:id,left:Math.ceil(realmDistance(home,t)*20*(siegePower(army)>0?1.5:1)),army,noble:kind==="conquer",loot:[]});return ""
+}
+function realmNoble(s){let w=realmState(s);if(s.b.academy<1)return "Build the Royal Academy.";if(w.nobleReady)return "A noble is already training.";if(!pay(s,[400,100,150,150,100]))return "Need 400 gold, 100 food, 150 timber, 150 stone and 100 iron.";w.nobleReady=s.time+120;return ""}
+function realmHeal(s){let w=realmState(s);if(!s.b.hospital)return "Build a hospital.";let healed=0;for(const u of UNITS){let n=Math.min(w.wounded[u[0]]||0,Math.floor(s.b.hospital*5/u[9]));if(n&&pay(s,[0,n*3,0,0,0])){w.wounded[u[0]]-=n;s.u[u[0]]+=n;healed+=n}}return healed?"":"No recoverable troops or insufficient food."}
+function realmResolve(s,m){
+ let w=realmState(s),t=w.towns[m.target];
+ if(m.kind==="return"){for(const k in m.army)s.u[k]+=m.army[k];if(m.noble)w.nobles++;(m.loot||[]).forEach((v,i)=>s.r[i]=Math.min(storage(s),s.r[i]+v));return true}
+ if(m.kind==="scout"){w.intel[t.id]={at:Math.floor(s.time),troops:t.troops,wall:t.wall,loyalty:t.loyalty};realmReport(s,"Scouts reported from "+t.name+".");return true}
+ if(m.kind==="support"&&t.owner===7){t.troops+=crew(m.army);realmReport(s,"Reinforcements arrived at "+t.name+".");return true}
+ let noble=m.noble,loot=[];
+ if(t.owner!==7&&w.diplomacy[t.owner]!=="truce"&&m.kind!=="support"){
+ let power=combatPower(m.army),def=realmDefense(t,m.army),win=power>=def,ratio=def/Math.max(1,power+def),loss=win?ratio*.35:.55+ratio*.35;
+ let dead=0,wounds=0;for(const u of UNITS){let n=m.army[u[0]]||0,k=Math.min(n,Math.round(n*loss));m.army[u[0]]=n-k;let h=s.b.hospital?Math.floor(k*.35):0;w.wounded[u[0]]=(w.wounded[u[0]]||0)+h;dead+=k-h;wounds+=h}
+ t.troops=Math.max(0,t.troops-Math.round(t.troops*(win?.8:ratio*.3)));t.wall=Math.max(0,t.wall-Math.floor(siegePower(m.army)/30));
+ if(win){s.wins++;loot=t.r.map(v=>Math.min(v,Math.floor(crew(m.army)*8/5)));loot.forEach((v,i)=>t.r[i]-=v);
+ if(noble){t.loyalty=Math.max(0,t.loyalty-30);if(t.loyalty===0){t.owner=7;t.loyalty=30;let n=Math.min(3,m.army.spear||0);m.army.spear-=n;t.troops=n;noble=false;realmReport(s,"Captured "+t.name+"! Collect its production in Realm.")}} 
+ }else{s.losses++;noble=false}
+ realmReport(s,(win?"Victory at ":"Defeat at ")+t.name+" · "+dead+" lost, "+wounds+" wounded"+(m.noble&&win?" · loyalty "+t.loyalty+"%":"")+".");
+ }
+ m.kind="return";m.noble=noble;m.loot=loot;m.left=Math.ceil(realmDistance(w.towns[0],t)*20);return false
+}
+function realmStep(s,dt){
+ let w=realmState(s);if(w.nobleReady&&s.time>=w.nobleReady){w.nobles++;w.nobleReady=0;realmReport(s,"A noble is ready.")}
+ for(const m of [...w.missions]){m.left-=dt;if(m.left<=0&&realmResolve(s,m))w.missions.splice(w.missions.indexOf(m),1)}
+ if(Math.floor(s.time/60)<=w.round)return;w.round=Math.floor(s.time/60);
+ for(const t of w.towns.slice(1)){
+  let cap=500+t.level*250;t.r=t.r.map((v,i)=>Math.min(cap,v+t.level*(i===t.bonus?9:3)));
+  if(w.round%5===0&&!w.missions.some(m=>m.target===t.id&&m.kind==="conquer"))t.loyalty=Math.min(100,t.loyalty+1);
+  if(t.owner>0&&t.owner<7){if(t.troops<t.level*20&&t.r[0]>=16&&t.r[1]>=8&&t.r[2]>=4){t.r[0]-=16;t.r[1]-=8;t.r[2]-=4;t.troops++}
+   else if(t.level<12&&t.r[0]>=80*t.level&&t.r[2]>=65*t.level&&t.r[3]>=60*t.level){t.r[0]-=80*t.level;t.r[2]-=65*t.level;t.r[3]-=60*t.level;t.level++;t.wall++}}
+ }
+ if(w.round%12===0){let ai=w.towns[1+(w.round*13)%(w.towns.length-1)];if(ai.owner>0&&ai.owner<7&&ai.troops>=15){let t=w.towns.find(t=>t.owner===0&&realmDistance(ai,t)<3&&ai.troops>t.troops*2);if(t){ai.troops-=Math.max(1,Math.ceil(t.troops/3));t.troops=Math.max(1,Math.floor(ai.troops/4));ai.troops-=t.troops;t.owner=ai.owner;t.loyalty=40}}}
+ let a=council(s);if(a.heal&&s.b.hospital&&s.r[1]>a.reserve+s.b.hospital*5*3*UNITS.length)realmHeal(s);
+ if(a.raid&&w.missions.length===0){let army=realmArmy(s,50);if(crew(s.u)-crew(army)>=a.garrison){let t=w.towns.filter(t=>t.owner===0&&w.intel[t.id]&&combatPower(army)>=Math.max(1,realmDefense(t,army)*2)).sort((x,y)=>realmDistance(w.towns[0],x)-realmDistance(w.towns[0],y))[0];if(t)realmOrder(s,"raid",t.id,50)}}
+}
