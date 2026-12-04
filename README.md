@@ -37,3 +37,7 @@ The game opens directly on the Realm. Tap or click a settlement to inspect it an
 ## V0.12.0 settlement and terrain artwork
 
 The regional map uses twelve reusable original axonometric SVG architectural models (four development tiers with three variants each). Hamlets progress to market towns, walled cities and royal fortresses at keep levels 3, 6 and 9. The new terrain contains shaded woodland, mountain ridges and branching rivers. Merchant convoys appear as cart markers on the map. Navigation and script requests prefer the network while retaining an offline cache fallback. These projected illustrations are not Blender models; terrain remains decorative rather than a pathfinding constraint.
+
+## V0.13.0 living realm
+
+Forest, highland and river-valley regions influence march duration; nearby direct roads provide a travel bonus. Settlement pop-ups show terrain, resource specialty and estimated march time. The Legend offers optional exploration fog (a presentation mode, not server-side secrecy). Rival kingdoms reserve troops, send visible timed campaigns, capture eligible neutral or rival settlements, and negotiate temporary wars and truces. World News shows visible rival activity. Rival campaign state is shared across multiplayer members. Terrain effects approximate geography along straight-line marches; full route finding and new settlement founding are not implemented.
