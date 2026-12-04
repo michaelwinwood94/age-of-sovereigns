@@ -2,7 +2,7 @@
 /* Provincial settlements have independent building levels, stockpiles, queues and armies. */
 function province(s,t){
  if(!t||t.owner!==playerOwner(s)||t.id===homeId(s))return null;
- if(!t.province){let b=Object.fromEntries(DEFS.map(d=>[d[0],["stables","siege","academy","hospital"].includes(d[0])||EXTRA_BUILDINGS.some(x=>x[0]===d[0])?0:1]));b.keep=Math.max(1,t.level);b.wall=Math.max(1,t.wall);b.house=Math.max(1,Math.ceil((t.troops||0)/25));b.store=Math.max(1,Math.floor(t.level/2));let u=Object.fromEntries(UNITS.map(x=>[x[0],0]));u.spear=t.troops||0;t.province={b,u,q:[],role:t.role||"balanced",owner:t.owner}}
+ if(!t.province||t.province.owner!==t.owner){let b=Object.fromEntries(DEFS.map(d=>[d[0],["stables","siege","academy","hospital"].includes(d[0])||EXTRA_BUILDINGS.some(x=>x[0]===d[0])?0:1]));b.keep=Math.max(1,t.level);b.wall=Math.max(0,t.wall);b.house=Math.max(1,Math.ceil((t.troops||0)/25));b.store=Math.max(1,Math.floor(t.level/2));let u=Object.fromEntries(UNITS.map(x=>[x[0],0]));u.spear=t.troops||0;t.province={b,u,q:[],role:t.role||"balanced",owner:t.owner}}
  return t.province
 }
 function provinceCap(t){return t.province?500+500*t.province.b.store:500+t.level*250}
