@@ -13,7 +13,7 @@ function holdingGarrison(s,id,n){let t=realmState(s).towns[id];if(!t||id===homeI
 function worldTransfer(s,id,amount=100){let t=realmState(s).towns[id];if(!t||id===homeId(s)||t.owner!==playerOwner(s))return "Select owned holding.";let take=t.r.map((v,i)=>Math.min(v,Math.max(0,storage(s)-s.r[i]),amount));if(!take.some(Boolean))return "Nothing to collect.";take.forEach((v,i)=>{t.r[i]-=v;s.r[i]+=v});return ""}
 function extraOrder(s,a,k,n){
  let x=extras(s),w=realmState(s);
- if(a.startsWith("system:"))return systemOrder(s,a.slice(7),k,n);if(a==="research")return techOrder(s,k);
+ if(a.startsWith("strategy:"))return strategyOrder(s,a.slice(9),k,n);if(a.startsWith("system:"))return systemOrder(s,a.slice(7),k,n);if(a==="research")return techOrder(s,k);
  if(a==="quest")return questClaim(s,k);
  if(a==="expedition")return expedition(s,Number(n)||25);
  if(a==="holdingUpgrade")return holdingUpgrade(s,Number(k));
@@ -32,12 +32,12 @@ function extraStep(s,dt){
  for(let ex of [...x.expeditions])if(s.time>=ex.at){for(const k in ex.army)s.u[k]+=ex.army[k];let gain=crew(ex.army)*5;[gain,gain,gain,gain,gain].forEach((v,i)=>s.r[i]=Math.min(storage(s),s.r[i]+v));x.expeditions.splice(x.expeditions.indexOf(ex),1);x.hero.xp+=10;realmReport(s,"Scavengers returned with resources.")}
  for(let m of [...x.incoming])if(s.time>=m.at){let defence=UNITS.reduce((a,u)=>a+s.u[u[0]]*u[3],0)*(1+s.b.wall*.1+heroBonus(s,"warden")+(s.b.fort||0)*.08+(systems(s).order==="defence"?.12:0)),win=defence>=m.power;if(!win){for(let i=0;i<5;i++)s.r[i]=Math.max(0,s.r[i]-Math.max(0,Math.min(100,(s.r[i]-(s.b.vault||0)*25)*.12)));for(const u of UNITS){let n=Math.floor(s.u[u[0]]*Math.max(.05,.15-(s.b.guard||0)*.008));s.u[u[0]]-=n;if(s.b.hospital)w.wounded[u[0]]=(w.wounded[u[0]]||0)+Math.floor(n*.3)}s.losses++}else{s.wins++;x.hero.xp+=20}realmReport(s,(win?"Repelled":"Lost")+" an attack from "+w.towns[m.from].name+".");x.incoming.splice(x.incoming.indexOf(m),1)}
  let round=Math.floor(s.time/60);if(round<=x.lastRound)return;x.lastRound=round;
- if(round%30===0&&s.b.keep>=3&&(!x.settings.protection||s.time>=14400)&&!(s.afk&&x.settings.offlineSafe)&&x.incoming.length===0){let near=w.towns.filter(t=>t.owner>0&&t.owner<7&&w.diplomacy[t.owner]!=="truce"&&t.troops>=10).sort((a,b)=>realmDistance(homeTown(s),a)-realmDistance(homeTown(s),b))[0];if(near){let soldiers=Math.max(1,Math.floor(near.troops*.25));near.troops-=soldiers;x.incoming.push({from:near.id,power:soldiers*4,at:s.time+120+(s.b.watch||0)*30});realmReport(s,"Incoming attack from "+near.name+"! Prepare defences.")}}
+ if(round%(strategy(s).difficulty==="hard"?15:strategy(s).difficulty==="easy"?60:30)===0&&s.b.keep>=3&&(!x.settings.protection||s.time>=14400)&&!(s.afk&&x.settings.offlineSafe)&&x.incoming.length===0){let near=w.towns.filter(t=>t.owner>0&&t.owner<7&&!peaceful(s,t.owner)&&t.troops>=10).sort((a,b)=>realmDistance(homeTown(s),a)-realmDistance(homeTown(s),b))[0];if(near){let soldiers=Math.max(1,Math.floor(near.troops*.25));near.troops-=soldiers;x.incoming.push({from:near.id,power:soldiers*4,at:s.time+120+(s.b.watch||0)*30});realmReport(s,"Incoming attack from "+near.name+"! Prepare defences.")}}
  if(x.auto.research&&!x.research){let t=TECHS.find(t=>tech(s,t[0])<5&&s.b[t[3]]>=t[4]&&safeSpend(s,t[5].map(v=>v*(tech(s,t[0])+1))));if(t)techOrder(s,t[0])}
  if(x.auto.collect)for(const t of w.towns)if(t.owner===playerOwner(s)&&t.id!==homeId(s))worldTransfer(s,t.id);
  if(x.auto.govern)for(const t of w.towns)if(t.owner===playerOwner(s)&&t.id!==homeId(s)){holdingUpgrade(s,t.id);if(t.troops<t.level*5)holdingGarrison(s,t.id,1)}
  if(x.auto.quests)for(const q of QUESTS)questClaim(s,q[0]);
- if(x.auto.expedition&&!x.incoming.length&&x.expeditions.length<1&&crew(s.u)-crew(realmArmy(s,25))>=council(s).garrison)expedition(s,25);
+ if(x.auto.expedition&&(!strategy(s).auto.suspend||!x.incoming.length)&&x.expeditions.length<1&&crew(s.u)-crew(realmArmy(s,25))>=council(s).garrison)expedition(s,25);
  if(x.auto.defend&&x.incoming.length){let u=unitDef("spear");if(!trainLock(s,u,5)&&safeSpend(s,u[4].map(v=>v*5)))order(s,"train","spear",5)}
 }
 function expeditionCrew(s){return extras(s).expeditions.reduce((n,e)=>n+crew(e.army),0)}
