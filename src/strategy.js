@@ -10,7 +10,7 @@ function convoyOrder(s,id,direction,resource,amount){
  let z=strategy(s),t=ownedHolding(s,id);if(!t)return "Choose an owned holding.";if(!["send","collect"].includes(direction)||!Number.isInteger(resource)||resource<0||resource>4||!Number.isInteger(amount)||amount<1||amount>convoyCapacity(s))return "Invalid convoy quantity or resource.";
  if(z.convoys.length>=Math.max(1,s.b.market))return "All merchant carts are in use.";
  let source=direction==="send"?s.r:t.r;if(source[resource]<amount)return "Insufficient stock.";
- let duration=Math.ceil(realmDistance(homeTown(s),t)*20/(1+tech(s,"logistics")*.1));source[resource]-=amount;z.convoys.push({id,target:id,direction,resource,amount,at:s.time+duration,total:duration});return ""
+ let duration=Math.ceil(realmDistance(homeTown(s),t)*20*terrainTravel(s,homeTown(s),t).factor/(1+tech(s,"logistics")*.1));source[resource]-=amount;z.convoys.push({id,target:id,direction,resource,amount,at:s.time+duration,total:duration});return ""
 }
 function battleForecast(power,def){let ratio=def/Math.max(1,power+def),win=power>=def&&power>0;return {win,power:Math.round(power),defence:Math.round(def),loss:win?ratio*.35:.55+ratio*.35}}
 function battleRecord(s,t,power,def,win,dead,wounded,loot,loyalty){let z=strategy(s);z.battles.unshift({at:Math.floor(s.time),target:t.name,power:Math.round(power),defence:Math.round(def),win,dead,wounded,loot,loyalty});z.battles=z.battles.slice(0,50);if(t.owner>0&&t.owner<7)z.reputation[t.owner]=Math.max(-100,(z.reputation[t.owner]||0)-15)}
