@@ -34,7 +34,7 @@ function strategyOrder(s,a,k,n){
 }
 function strategyStep(s){
  let z=strategyInit(s),w=realmState(s),x=extras(s),a=council(s),threat=x.incoming.length>0;
- for(const c of [...z.convoys])if(c.at<=s.time){let t=ownedHolding(s,c.target),dest=c.direction==="collect"?s.r:t?.r,limit=c.direction==="collect"?storage(s):t?500+t.level*250:0;if(!dest){dest=s.r;limit=storage(s)}let received=Math.min(c.amount,Math.max(0,limit-dest[c.resource]));dest[c.resource]+=received;let left=c.amount-received;if(left){c.amount=left;c.at=s.time+60;continue}z.convoys.splice(z.convoys.indexOf(c),1);realmReport(s,"Merchant convoy completed.")}
+ for(const c of [...z.convoys])if(c.at<=s.time){let t=ownedHolding(s,c.target),dest=c.direction==="collect"?s.r:t?.r,limit=c.direction==="collect"?storage(s):t?provinceCap(t):0;if(!dest){dest=s.r;limit=storage(s)}let received=Math.min(c.amount,Math.max(0,limit-dest[c.resource]));dest[c.resource]+=received;let left=c.amount-received;if(left){c.amount=left;c.at=s.time+60;continue}z.convoys.splice(z.convoys.indexOf(c),1);realmReport(s,"Merchant convoy completed.")}
  function tryBuild(id){let d=DEFS.find(d=>d[0]===id);return d&&buildingReady(s,d)&&safeSpend(s,cost(d,s.b[id]))&&!order(s,"build",id)}
  if(!s.q.some(q=>q.type==="build")){
   if(z.auto.storage&&s.r.some(v=>v>storage(s)*.85))tryBuild("store");
@@ -45,7 +45,7 @@ function strategyStep(s){
  if(z.auto.army){for(const u of UNITS){let n=Math.min(5,(z.targets[u[0]]||0)-s.u[u[0]]-s.q.filter(q=>q.id===u[0]&&q.type==="train").reduce((a,q)=>a+q.n,0));if(n>0&&!trainLock(s,u,n)&&safeSpend(s,u[4].map(v=>v*n)))order(s,"train",u[0],n)}}
  if(z.auto.spy&&systems(s).spies<2&&safeSpend(s,[120,25,0,0,15]))systemOrder(s,"trainspy");
  if(z.auto.noble&&w.nobles===0&&safeSpend(s,[400,100,150,150,100]))realmNoble(s);
- if(z.auto.repair)for(const t of w.towns)if(ownedHolding(s,t.id)&&t.wall<t.level&&t.r[3]>=50){t.r[3]-=50;t.wall++}
+ if(z.auto.repair)for(const t of w.towns)if(ownedHolding(s,t.id)&&t.wall<t.level&&t.r[3]>=50){if(t.province)provinceOrder(s,t.id,"build","wall");else{t.r[3]-=50;t.wall++}}
  if(z.auto.supply&&s.b.market&&z.convoys.length<s.b.market){let t=w.towns.find(t=>ownedHolding(s,t.id)&&t.r[1]<50);if(t&&s.r[1]>a.reserve+100)convoyOrder(s,t.id,"send",1,100)}
  if(z.auto.recall&&threat){let m=w.missions.find(m=>m.kind==="raid");if(m)systemOrder(s,"recall",m.id)}
  if(z.auto.scout&&!threat&&s.r[0]>=a.reserve+10&&w.missions.length===0){let t=w.towns.filter(t=>t.owner===0&&!w.intel[t.id]).sort((a,b)=>realmDistance(homeTown(s),a)-realmDistance(homeTown(s),b))[0];if(t)realmOrder(s,"scout",t.id)}
