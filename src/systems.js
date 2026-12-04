@@ -31,7 +31,7 @@ function spyOrder(s,id,mode){
 }
 function systemOrder(s,a,k,n){
  let x=systems(s),w=realmState(s);
- if(a==="preset"){if(!["all","infantry","cavalry","siege","defence"].includes(k))return "Invalid army preset.";x.preset=k;return ""}
+ if(a==="siegetarget"){if(!["wall","keep","supplies"].includes(k))return "Invalid siege target.";systems(s).siegeTarget=k;return ""}if(a==="preset"){if(!["all","infantry","cavalry","siege","defence"].includes(k))return "Invalid army preset.";x.preset=k;return ""}
  if(a==="order"){if(!s.b.orders)return "Construct the Hall of Orders.";if(!["balanced","offence","defence","economy"].includes(k))return "Invalid military order.";x.order=k;return ""}
  if(a==="trainspy"){if(!s.b.tavern)return "Construct the Tavern.";if(x.spyReady)return "Spy training already underway.";if(!pay(s,[120,25,0,0,15]))return "Need 120 gold, 25 food and 15 iron.";x.spyReady=s.time+90;return ""}
  if(a==="spy")return spyOrder(s,Number(k),"scout");
@@ -44,7 +44,7 @@ function systemStep(s){
  let x=systems(s),w=realmState(s);
  if(x.spyReady&&s.time>=x.spyReady){x.spies++;x.spyReady=0;realmReport(s,"An intelligence agent is ready.")}
  for(const o of [...x.operations])if(s.time>=o.at){const t=w.towns[o.target];let success=t.owner<7&&((t.wall||0)<s.b.tavern+3||o.mode==="scout");if(success){w.intel[t.id]={at:Math.floor(s.time),troops:t.troops,wall:t.wall,loyalty:t.loyalty,resources:[...t.r]};if(o.mode==="sabotage"){t.wall=Math.max(0,t.wall-1);t.r[0]=Math.max(0,t.r[0]-50)}x.spies++;extras(s).hero.xp+=10}x.spyReports.unshift({target:t.name,mode:o.mode,success});x.spyReports=x.spyReports.slice(0,20);realmReport(s,(success?"Successful":"Failed")+" "+o.mode+" operation at "+t.name+".");x.operations.splice(x.operations.indexOf(o),1)}
- strategyStep(s);const own=w.towns.filter(t=>t.owner===playerOwner(s)),provinces=new Set(own.map(t=>Math.floor(t.x/5)+5*Math.floor(t.y/5)));
+ strategyStep(s);const own=w.towns.filter(t=>t.owner===playerOwner(s)),provinces=new Set(own.map(t=>provinceNumber(t)));
  const goal=x.victory==="conquest"?own.length>=50:x.victory==="economy"?rank(s)===3&&s.r.every(v=>v>=storage(s)*.9)&&own.length>=10:false;
  if(goal&&!x.won){x.won=true;realmReport(s,"Campaign victory achieved. Continue in sandbox or start another world.")}
  if(own.length>=5&&!x.achievement.expansion){x.achievement.expansion=true;x.flags.push("Banner of expansion");realmReport(s,"Achievement unlocked: five settlements.")}

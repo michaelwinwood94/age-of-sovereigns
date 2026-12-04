@@ -4,7 +4,7 @@ export class CampaignRoom extends DurableObject {
  constructor(ctx,env){super(ctx,env);this.sql=ctx.storage.sql;this.sql.exec("CREATE TABLE IF NOT EXISTS campaign (id INTEGER PRIMARY KEY, data TEXT NOT NULL)")}
  async run(action,body){
   const row=this.sql.exec("SELECT data FROM campaign WHERE id=1").toArray()[0];let room=row?JSON.parse(row.data):null,token,index;
-  if(action==="create"){if(room)return {error:"Room already exists."};token=crypto.randomUUID()+crypto.randomUUID();room=makeRoom(Date.now(),token,body.mode);index=0}
+  if(action==="create"){if(room)return {error:"Room already exists."};token=crypto.randomUUID()+crypto.randomUUID();room=makeRoom(Date.now(),token,body.mode,body.config);index=0}
   else if(!room)return {error:"Room not found."};
   else if(action==="info"){return {mode:room.mode||"coop",players:room.members.length}}else if(action==="join"){if(competitive(room)&&body.mode!=="competitive")return {error:"Competitive campaign requires explicit acceptance."};attachRoom(room);advanceRoom(room,Date.now());token=crypto.randomUUID()+crypto.randomUUID();const err=joinRoom(room,token);if(err)return {error:err};index=room.members.length-1}
   else {index=room.members.findIndex(m=>m.token===body.token);if(index<0)return {error:"Invalid room session."};attachRoom(room);advanceRoom(room,Date.now());if(action==="command"){let err=roomCommand(room,index,body.command||{});if(err){this.sql.exec("INSERT INTO campaign (id,data) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",packRoom(room));return {error:err,...roomView(room,index)}}}else if(action!=="state")return {error:"Unknown request."}}

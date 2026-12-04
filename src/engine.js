@@ -28,7 +28,7 @@ function canTrain(s,id){const u=unitDef(id);if(!u)return "Unknown unit.";let req
 function crew(army){return UNITS.reduce((sum,u)=>sum+(army[u[0]]||0)*u[9],0)}
 function queuedCrew(s){return s.q.filter(q=>q.type==="train").reduce((a,q)=>a+q.n*unitDef(q.id)[9],0)}
 function awayCrew(s){return s.march.reduce((a,m)=>a+crew(m.army||{}),0)}
-function usedCrew(s){return crew(s.u)+queuedCrew(s)+awayCrew(s)+realmAway(s)+realmWounded(s)+expeditionCrew(s)+transferCrew(s)+(s.pvpAway||0)}
+function usedCrew(s){return crew(s.u)+queuedCrew(s)+awayCrew(s)+realmAway(s)+realmWounded(s)+expeditionCrew(s)+transferCrew(s)+(s.pvpAway||0)+(s.allianceReserved||0)}
 function siegePower(army){return UNITS.filter(u=>u[6]==="siege").reduce((a,u)=>a+(army[u[0]]||0)*u[2],0)}
 function combatPower(army){return UNITS.reduce((a,u)=>a+(army[u[0]]||0)*u[2],0)}
 function targetDefence(t,army){return t[4]+Math.max(0,(FORTS[t[0]]||0)-siegePower(army))}
