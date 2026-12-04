@@ -20,7 +20,7 @@ function roomCommand(room,index,cmd){
  if(a==="reserve"||a==="garrison"){let v=Number(k);if(!Number.isInteger(v)||v<0||v>10000)return "Invalid setting.";council(s)[a]=v;return ""}
  if(a==="worldnoble")return realmNoble(s);
  if(a==="worldheal")return realmHeal(s);
- if(a==="worldtruce"){if(!s.b.embassy)return "Construct an embassy first.";let id=Number(k);if(!Number.isInteger(id)||id<1||id>6)return "Invalid faction.";let w=realmState(s);w.diplomacy[id]=w.diplomacy[id]==="truce"?"war":"truce";return ""}
+ if(a==="worldtruce"){let id=Number(k);return diplomacyOrder(s,id,peaceful(s,id)?"war":"truce")}
  if(["worldscout","worldraid","worldconquer","worldsupport","worldtransfer"].includes(a)){let id=Number(k);if(!Number.isInteger(id)||id<0||id>=500)return "Invalid settlement.";return realmOrder(s,a.slice(5),id,Number(n))}
  if(typeof a==="string"&&a.startsWith("extra:"))return extraOrder(s,a.slice(6),k,Number(n));
  if(a==="gift"){const target=room.members[Number(k)];let amount=Number(n);if(!target||target===room.members[index]||!Number.isInteger(amount)||amount<1||amount>1000)return "Invalid recipient or amount.";let t=target.state;if(t.r[0]+amount>storage(t)||!pay(s,[amount,0,0,0,0]))return "Not enough gold or recipient storage.";t.r[0]+=amount;realmReport(t,"An ally sent "+amount+" gold.");return ""}
