@@ -45,7 +45,7 @@ function realmResolve(s,m){
  if(t.owner<7&&!peaceful(s,t.owner)&&m.kind!=="support"){
  let power=militaryAttack(s,m.army),def=realmDefense(t,m.army),result=battleForecast(power,def),win=result.win,ratio=def/Math.max(1,power+def),loss=result.loss;
  let dead=0,wounds=0;for(const u of UNITS){let n=m.army[u[0]]||0,k=Math.min(n,Math.round(n*loss));m.army[u[0]]=n-k;let h=s.b.hospital?Math.floor(k*Math.min(.8,.35+tech(s,"medicine")*.08)):0;w.wounded[u[0]]=(w.wounded[u[0]]||0)+h;dead+=k-h;wounds+=h}
- provincialDamage(t,win?.8:ratio*.3);t.wall=Math.max(0,t.wall-Math.floor(siegePower(m.army)/30));
+ provincialDamage(t,win?.8:ratio*.3);t.wall=Math.max(0,t.wall-Math.floor(siegePower(m.army)/30));if(t.province)t.province.b.wall=t.wall;
  if(win){s.wins++;extras(s).hero.xp+=25;loot=t.r.map(v=>Math.min(v,Math.floor(troopCarry(m.army)/5)));loot.forEach((v,i)=>t.r[i]-=v);
  if(noble){t.loyalty=Math.max(0,t.loyalty-30);if(t.loyalty===0){delete t.province;t.owner=playerOwner(s);t.loyalty=30;let n=Math.min(3,m.army.spear||0);m.army.spear-=n;t.troops=n;noble=false;realmReport(s,"Captured "+t.name+"! Collect its production in Realm.")}} 
  }else{s.losses++;noble=false}
