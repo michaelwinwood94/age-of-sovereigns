@@ -20,7 +20,7 @@ function realmArmy(s,pct){return presetArmy(s,pct)}
 function realmAway(s){return realmState(s).missions.reduce((n,m)=>n+crew(m.army||{}),0)}
 function realmWounded(s){return crew(realmState(s).wounded)}
 function realmOrder(s,kind,id,pct=50){
- let w=realmState(s),t=w.towns[id],home=homeTown(s);if(!t||id===homeId(s))return "Select another settlement.";
+ let w=realmState(s),t=w.towns[id],home=homeTown(s);if(!t||id===homeId(s))return "Select another settlement.";if(t.founding)return "Settlement is under construction.";
  if(!["scout","raid","conquer","support","transfer"].includes(kind))return "Unknown command.";
  if(w.missions.length>=3+(s.b.rally||0))return "March limit reached. Upgrade the Rally Point.";if(w.missions.some(m=>m.target===id&&m.kind===kind))return "An order is already active.";
  if(kind==="scout"){if(t.owner===playerOwner(s))return "You own this settlement.";if(!pay(s,[10,0,0,0,0]))return "Need 10 gold.";w.missions.push({id:w.next++,kind,target:id,left:Math.ceil(realmDistance(home,t)*12*terrainTravel(s,home,t).factor/(1+heroBonus(s,"scout"))),army:{}});return ""}
@@ -32,7 +32,7 @@ function realmOrder(s,kind,id,pct=50){
  if(kind==="conquer"&&(s.b.academy<1||w.nobles<1))return "Train a noble at the Royal Academy first.";
  const army=realmArmy(s,pct);if(!crew(army))return "Not enough available troops.";
  if(kind==="conquer")w.nobles--;for(const k in army)s.u[k]-=army[k];
- let duration=marchTime(s,home,t,army);w.missions.push({id:w.next++,kind,target:id,left:duration,total:duration,army,noble:kind==="conquer",loot:[],siegeTarget:systems(s).siegeTarget||"wall"});return ""
+ let duration=marchTime(s,home,t,army);w.missions.push({id:w.next++,kind,target:id,left:duration,total:duration,army,noble:kind==="conquer",loot:[],siegeTarget:systems(s).siegeTarget||"wall",formation:systems(s).formation||"balanced"});return ""
 }
 function realmNoble(s){let w=realmState(s);if(s.b.academy<1)return "Build the Royal Academy.";if(w.nobleReady)return "A noble is already training.";if(!pay(s,[400,100,150,150,100]))return "Need 400 gold, 100 food, 150 timber, 150 stone and 100 iron.";w.nobleReady=s.time+120;return ""}
 function realmHeal(s){let w=realmState(s);if(!s.b.hospital)return "Build a hospital.";let healed=0;for(const u of UNITS){let n=Math.min(w.wounded[u[0]]||0,Math.floor(s.b.hospital*5/u[9]));if(n&&pay(s,[0,n*3,0,0,0])){w.wounded[u[0]]-=n;s.u[u[0]]+=n;healed+=n}}return healed?"":"No recoverable troops or insufficient food."}
@@ -42,8 +42,8 @@ function realmResolve(s,m){
  if(m.kind==="scout"){w.intel[t.id]={at:Math.floor(s.time),troops:t.troops,wall:t.wall,loyalty:t.loyalty};realmReport(s,"Scouts reported from "+t.name+".");return true}
  if(m.kind==="support"&&t.owner===playerOwner(s)){let p=province(s,t);for(let k in m.army)p.u[k]=(p.u[k]||0)+m.army[k];provinceSync(t);realmReport(s,"Reinforcements arrived at "+t.name+".");return true}
  let noble=m.noble,loot=[];
- if(t.owner<7&&!peaceful(s,t.owner)&&m.kind!=="support"){
- let power=militaryAttack(s,m.army)*battleMorale(s,t),def=realmDefense(t,m.army),result=battleForecast(power,def),win=result.win,ratio=def/Math.max(1,power+def),loss=result.loss;
+ if(t.owner<7&&!t.founding&&!peaceful(s,t.owner)&&m.kind!=="support"){
+ let def=realmDefense(t,m.army),result=campaignBattle(s,m.army,t,m.formation||"balanced",def),power=result.power,win=result.win,ratio=def/Math.max(1,power+def),loss=result.loss;
  let dead=0,wounds=0;for(const u of UNITS){let n=m.army[u[0]]||0,k=Math.min(n,Math.round(n*loss));m.army[u[0]]=n-k;let h=s.b.hospital?Math.floor(k*Math.min(.8,.35+tech(s,"medicine")*.08)):0;w.wounded[u[0]]=(w.wounded[u[0]]||0)+h;dead+=k-h;wounds+=h}
  provincialDamage(t,win?.8:ratio*.3);t.wall=Math.max(0,t.wall-Math.floor(siegePower(m.army)/30));if(t.province)t.province.b.wall=t.wall;
  if(win){s.wins++;extras(s).hero.xp+=25;let damage=Math.floor(siegePower(m.army)/60);if(damage>0&&m.siegeTarget==="keep"&&t.level>1){t.level=Math.max(1,t.level-damage);t.wall=Math.min(t.wall,t.level);realmReport(s,"Siege damaged the keep at "+t.name+".")}if(damage>0&&m.siegeTarget==="supplies"){t.r=t.r.map(v=>Math.max(0,v-damage*20));realmReport(s,"Siege destroyed stockpiles at "+t.name+".") }loot=t.r.map(v=>Math.min(v,Math.floor(troopCarry(m.army)/5)));loot.forEach((v,i)=>t.r[i]-=v);
@@ -54,10 +54,10 @@ function realmResolve(s,m){
  m.kind="return";m.noble=noble;m.loot=loot;m.left=marchTime(s,homeTown(s),t,m.army);m.total=m.left;return false
 }
 function realmStep(s,dt){
- let w=realmState(s);rivalStep(s,w);if(w.nobleReady&&s.time>=w.nobleReady){w.nobles++;w.nobleReady=0;realmReport(s,"A noble is ready.")}
+ let w=realmState(s);rivalStep(s,w);foundingStep(s,w);if(w.nobleReady&&s.time>=w.nobleReady){w.nobles++;w.nobleReady=0;realmReport(s,"A noble is ready.")}
  for(const m of [...w.missions]){m.left-=dt;if(m.left<=0&&realmResolve(s,m))w.missions.splice(w.missions.indexOf(m),1)}
  if(Math.floor(s.time/60)<=w.round)return;w.round=Math.floor(s.time/60);
- for(const t of w.towns){if(t.id===0||t.capital)continue;if(s.sharedWorld&&(t.owner>=7?t.owner!==playerOwner(s):s.slot!==0))continue;
+ for(const t of w.towns){if(t.id===0||t.capital||t.founding)continue;if(s.sharedWorld&&(t.owner>=7?t.owner!==playerOwner(s):s.slot!==0))continue;
   let cap=provinceCap(t);if(t.owner!==playerOwner(s))t.r=t.r.map((v,i)=>Math.min(cap,v+t.level*(i===t.bonus?9:3)*(t.owner===2?1.2:t.owner===3&&i===0?1.3:1)*(t.owner===playerOwner(s)?(1+tech(s,"governance")*.1+(t.role==="industry"&&i>=2||t.role==="farm"&&i===1||t.role==="trade"&&i===0?.5:0)):1)));
   if(w.round%5===0&&!w.missions.some(m=>m.target===t.id&&m.kind==="conquer"))t.loyalty=Math.min(100,t.loyalty+1+(t.owner===playerOwner(s)?Math.floor((s.b.cathedral||0)/3):0));
   if(t.owner>0&&t.owner<7){if(t.troops<t.level*20&&t.r[0]>=16&&t.r[1]>=8&&t.r[2]>=4){t.r[0]-=16;t.r[1]-=8;t.r[2]-=4;t.troops+=t.owner===1&&t.troops+2<=t.level*20?2:1}
@@ -65,7 +65,7 @@ function realmStep(s,dt){
  }
  if(w.round%12===0&&(!s.sharedWorld||s.slot===0)){rivalDiplomacy(s,w);rivalLaunch(s,w)}
  let a=council(s);if(a.heal&&s.b.hospital&&s.r[1]>a.reserve+s.b.hospital*5*3*UNITS.length)realmHeal(s);
- if(a.raid&&w.missions.length===0){let army=realmArmy(s,50);if(crew(s.u)-crew(army)>=a.garrison){let t=w.towns.filter(t=>t.owner===0&&w.intel[t.id]&&militaryAttack(s,army)>=Math.max(1,realmDefense(t,army)*2)).sort((x,y)=>realmDistance(homeTown(s),x)-realmDistance(homeTown(s),y))[0];if(t)realmOrder(s,"raid",t.id,50)}}
+ if(a.raid&&w.missions.length===0){let army=realmArmy(s,50);if(crew(s.u)-crew(army)>=a.garrison){let t=w.towns.filter(t=>t.owner===0&&!t.founding&&w.intel[t.id]&&militaryAttack(s,army)>=Math.max(1,realmDefense(t,army)*2)).sort((x,y)=>realmDistance(homeTown(s),x)-realmDistance(homeTown(s),y))[0];if(t)realmOrder(s,"raid",t.id,50)}}
 }
 
 /* Sparse 125×125 realm. Existing saves retain all IDs, ownership and armies. */
@@ -87,7 +87,7 @@ function aiExpansion(s,w){
  let faction=1+Math.floor(w.round/12)%6,candidates=w.towns.filter(t=>t.owner===faction&&t.troops>=15);
  if(!candidates.length)return;
  let ai=candidates[Math.floor(w.round/12)%candidates.length],radius=faction===1?4:3;
- let targets=w.towns.filter(t=>!t.capital&&t.owner<7&&t.owner!==faction&&realmDistance(ai,t)<radius&&(t.owner===0||rivalRelation(w,faction,t.owner)==="war")&&ai.troops>t.troops*2+t.wall*3).sort((a,b)=>(realmDistance(ai,a)+a.troops*.04+a.wall*.1)-(realmDistance(ai,b)+b.troops*.04+b.wall*.1));
+ let targets=w.towns.filter(t=>!t.capital&&!t.founding&&t.owner<7&&t.owner!==faction&&realmDistance(ai,t)<radius&&(t.owner===0||rivalRelation(w,faction,t.owner)==="war")&&ai.troops>t.troops*2+t.wall*3).sort((a,b)=>(realmDistance(ai,a)+a.troops*.04+a.wall*.1)-(realmDistance(ai,b)+b.troops*.04+b.wall*.1));
  let t=targets[0];if(!t)return;
  let cost=Math.max(1,Math.ceil(t.troops/3+t.wall/2)),garrison=Math.max(1,Math.floor((ai.troops-cost)/4));if(ai.troops-cost-garrison<5||ai.r[0]<40||ai.r[1]<20)return;
  ai.r[0]-=40;ai.r[1]-=20;ai.troops-=cost+garrison;t.owner=faction;t.troops=garrison;t.loyalty=40;t.wall=Math.max(0,t.wall-1)
@@ -105,13 +105,13 @@ function terrainTravel(s,from,to){let seed=realmState(s).seed,dist=realmDistance
 function knownSettlement(s,t){if(t.owner===playerOwner(s)||realmState(s).intel[t.id])return true;let range=3+Math.min(4,(s.b.watch||0)*.4);return realmState(s).towns.some(v=>v.owner===playerOwner(s)&&realmDistance(v,t)<=range)}
 function resourceSpecialty(t){return ["Gold trade","Fertile farmland","Timber reserves","Stone quarry","Iron deposits"][t.bonus||0]}
 function aiWorld(w){let x=w.rivals||={marches:[],history:[],next:1,lastPlan:0};x.treaties??={};return x}
-function rivalStep(s,w){if(s.sharedWorld&&s.slot!==0)return;let x=aiWorld(w);for(let m of [...x.marches]){if(s.time<m.at)continue;let from=w.towns[m.from],to=w.towns[m.to];if(from.owner===m.owner){if(to.owner>=7||to.owner===m.owner||to.owner!==0&&rivalRelation(w,m.owner,to.owner)!=="war"){from.troops+=m.troops}else{let defence=to.troops+to.wall*3,win=m.troops>defence*1.2;if(win){let survivors=Math.max(1,m.troops-Math.ceil(defence*.45));to.owner=m.owner;to.troops=survivors;to.loyalty=40;to.wall=Math.max(0,to.wall-1);delete to.province}else{to.troops=Math.max(0,to.troops-Math.floor(m.troops*.2));from.troops+=Math.floor(m.troops*.25)}x.history.unshift({at:Math.floor(s.time),text:REALM_FACTIONS[m.owner]+(win?" captured ":" failed to capture ")+to.name});x.history=x.history.slice(0,25)}}x.marches.splice(x.marches.indexOf(m),1)}
+function rivalStep(s,w){if(s.sharedWorld&&s.slot!==0)return;let x=aiWorld(w);for(let m of [...x.marches]){if(s.time<m.at)continue;let from=w.towns[m.from],to=w.towns[m.to];if(from.owner===m.owner){if(to.founding||to.owner>=7||to.owner===m.owner||to.owner!==0&&rivalRelation(w,m.owner,to.owner)!=="war"){from.troops+=m.troops}else{let defence=to.troops+to.wall*3,win=m.troops>defence*1.2;if(win){let survivors=Math.max(1,m.troops-Math.ceil(defence*.45));to.owner=m.owner;to.troops=survivors;to.loyalty=40;to.wall=Math.max(0,to.wall-1);delete to.province}else{to.troops=Math.max(0,to.troops-Math.floor(m.troops*.2));from.troops+=Math.floor(m.troops*.25)}x.history.unshift({at:Math.floor(s.time),text:REALM_FACTIONS[m.owner]+(win?" captured ":" failed to capture ")+to.name});x.history=x.history.slice(0,25)}}x.marches.splice(x.marches.indexOf(m),1)}
 }
 function rivalLaunch(s,w){let x=aiWorld(w);if(x.marches.length>=12)return;let faction=1+Math.floor(w.round/12)%6;let candidates=w.towns.filter(t=>t.owner===faction&&t.troops>=15&&!x.marches.some(m=>m.from===t.id));if(!candidates.length)return;let from=candidates[Math.floor(w.round/12)%candidates.length],radius=faction===1?5:4;
-let to=w.towns.filter(t=>!t.capital&&t.owner<7&&t.owner!==faction&&realmDistance(from,t)<radius&&(t.owner===0||faction===1||faction===5)&&from.troops*.65>(t.troops+t.wall*3)*1.2&&!x.marches.some(m=>m.to===t.id)).sort((a,b)=>(realmDistance(from,a)+a.troops*.04)-(realmDistance(from,b)+b.troops*.04))[0];if(!to||from.r[0]<40||from.r[1]<20)return;let troops=Math.floor(from.troops*.65);from.r[0]-=40;from.r[1]-=20;from.troops-=troops;let duration=Math.max(60,Math.ceil(realmDistance(from,to)*20*terrainTravel(s,from,to).factor));x.marches.push({id:x.next++,from:from.id,to:to.id,owner:faction,troops,at:s.time+duration,total:duration})}
+let to=w.towns.filter(t=>!t.capital&&!t.founding&&t.owner<7&&t.owner!==faction&&realmDistance(from,t)<radius&&(t.owner===0||rivalRelation(w,faction,t.owner)==="war")&&from.troops*.65>(t.troops+t.wall*3)*1.2&&!x.marches.some(m=>m.to===t.id)).sort((a,b)=>(realmDistance(from,a)+a.troops*.04)-(realmDistance(from,b)+b.troops*.04))[0];if(!to||from.r[0]<40||from.r[1]<20)return;let troops=Math.floor(from.troops*.65);from.r[0]-=40;from.r[1]-=20;from.troops-=troops;let duration=Math.max(60,Math.ceil(realmDistance(from,to)*20*terrainTravel(s,from,to).factor));x.marches.push({id:x.next++,from:from.id,to:to.id,owner:faction,troops,at:s.time+duration,total:duration})}
 
 const realmRoadCache=new Map();
-function realmRoads(w){let key=w.seed+":"+w.towns.length+":"+w.towns[0].mapV;if(realmRoadCache.has(key))return realmRoadCache.get(key);let roads=new Set();for(let t of w.towns){if(t.id%3!==0)continue;let nearest=null,d=Infinity;for(let v of w.towns){if(v.id===t.id)continue;let dist=realmDistance(t,v);if(dist<d){d=dist;nearest=v}}if(nearest&&d<=3)roads.add([t.id,nearest.id].sort((a,b)=>a-b).join(":"))}if(realmRoadCache.size>=16)realmRoadCache.delete(realmRoadCache.keys().next().value);realmRoadCache.set(key,roads);return roads}
+function realmRoads(w){let key=w.seed+":"+w.towns.length+":"+w.towns.map(t=>t.x+","+t.y).join(";");if(realmRoadCache.has(key))return realmRoadCache.get(key);let roads=new Set();for(let t of w.towns){if(t.id%3!==0)continue;let nearest=null,d=Infinity;for(let v of w.towns){if(v.id===t.id)continue;let dist=realmDistance(t,v);if(dist<d){d=dist;nearest=v}}if(nearest&&d<=3)roads.add([t.id,nearest.id].sort((a,b)=>a-b).join(":"))}if(realmRoadCache.size>=16)realmRoadCache.delete(realmRoadCache.keys().next().value);realmRoadCache.set(key,roads);return roads}
 
 function rivalPair(a,b){return [a,b].sort((x,y)=>x-y).join(":")}
 function rivalRelation(w,a,b){if(a===b)return "allied";if(a===0||b===0)return "neutral";return aiWorld(w).treaties[rivalPair(a,b)]?.status||"neutral"}
@@ -125,4 +125,28 @@ function rivalDiplomacy(s,w){
  let near=one.some(t=>two.some(v=>realmDistance(t,v)<5));if(!near)return;
  let aggressive=[1,5].includes(a)||[1,5].includes(b),status=aggressive||epoch%3===0?"war":"truce";
  x.treaties[key]={status,until:s.time+(status==="war"?3600:2400)};x.history.unshift({at:s.time,text:REALM_FACTIONS[a]+(status==="war"?" declared war on ":" signed a truce with ")+REALM_FACTIONS[b]+"."});x.history=x.history.slice(0,25)
+}
+
+const FOUND_COST=[600,250,450,300,150];
+function foundingSites(s){let w=realmState(s),home=homeTown(s),sites=[],rng=realmRandom((w.seed+home.id*191+w.towns.length*307)>>>0);
+ for(let i=0;i<500&&sites.length<3;i++){let angle=rng()*Math.PI*2,dist=10+rng()*24,x=Math.round(home.x+Math.cos(angle)*dist),y=Math.round(home.y+Math.sin(angle)*dist);if(x<5||y<5||x>245||y>245||["Highlands","River valley"].includes(terrainAt(w.seed,x,y)))continue;if(w.towns.some(t=>Math.hypot(t.x-x,t.y-y)<7.5)||sites.some(t=>Math.hypot(t.x-x,t.y-y)<10))continue;sites.push({x,y,bonus:terrainAt(w.seed,x,y)==="Woodland"?2:(x+y)%5})}return sites}
+function foundOrder(s,key){
+ let w=realmState(s),site=foundingSites(s).find(v=>key===v.x+":"+v.y);
+ if(w.towns.length>=600)return "World settlement limit reached.";
+ if(s.b.keep<4||!s.b.academy||w.nobles<1)return "Requires Keep 4, Royal Academy and one noble.";
+ if(w.towns.some(t=>t.founding?.owner===playerOwner(s)))return "A founding expedition is already underway.";
+ if(!site)return "Site changed. Choose a new site.";
+ if(s.u.spear<5)return "Requires five available spearmen.";
+ if(!pay(s,FOUND_COST))return "Insufficient founding resources.";
+ s.u.spear-=5;w.nobles--;
+ let t={id:w.towns.length,name:"Newhold "+(w.towns.length+1),x:site.x,y:site.y,mapV:3,owner:0,level:1,loyalty:100,wall:0,troops:0,r:[0,0,0,0,0],bonus:site.bonus};
+ let duration=120+marchTime(s,homeTown(s),t,{spear:5});t.founding={owner:playerOwner(s),at:s.time+duration,total:duration};w.towns.push(t);realmReport(s,"Founding expedition dispatched to "+t.name+".");return ""
+}
+function foundingStep(s,w){for(let t of w.towns){if(t.founding?.owner!==playerOwner(s)||t.founding.at>s.time)continue;t.owner=playerOwner(s);t.troops=5;t.wall=1;t.r=[100,100,100,100,50];delete t.founding;realmReport(s,"Founded "+t.name+". Develop it from the realm map.")}}
+function formationProfile(s,army,stance=systems(s).formation||"balanced"){
+ let total=0,infantry=0,ranged=0,cavalry=0,siege=0;for(let u of UNITS){let n=(army[u[0]]||0)*u[2];total+=n;if(u[6]==="siege")siege+=n;else if(u[6]==="stables")cavalry+=n;else if(["archer","crossbow"].includes(u[0]))ranged+=n;else infantry+=n}
+ let d=Math.max(1,total);return stance==="assault"?{attack:1+.18*infantry/d+.08*siege/d,loss:1.18}:stance==="skirmish"?{attack:.93+.20*(ranged+cavalry)/d,loss:.80}:{attack:1,loss:1}
+}
+function campaignBattle(s,army,target,stance=systems(s).formation||"balanced",defence=realmDefense(target,army)){
+ let f=formationProfile(s,army,stance),power=militaryAttack(s,army)*battleMorale(s,target)*f.attack,r=battleForecast(power,defence);return {...r,loss:Math.min(.98,r.loss*f.loss),stance}
 }

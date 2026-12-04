@@ -23,7 +23,7 @@ function ensureSystems(s){for(const [id] of EXTRA_BUILDINGS)if(!Number.isInteger
 function presetArmy(s,pct){let preset=systems(s).preset;return Object.fromEntries(UNITS.map(u=>[u[0],Math.floor((s.u[u[0]]||0)*pct/100)*(preset==="all"||preset==="infantry"&&u[6]==="barracks"||preset==="cavalry"&&u[6]==="stables"||preset==="siege"&&u[6]==="siege"||preset==="defence"&&u[3]>=u[2]?1:0)]))}
 function spyOrder(s,id,mode){
  let x=systems(s),t=realmState(s).towns[id];if(!s.b.tavern||x.spies<1)return "Build a tavern and train spies first.";
- if(!t||t.owner>=7||!["scout","sabotage"].includes(mode))return "Select a non-human target.";
+ if(!t||t.founding||t.owner>=7||!["scout","sabotage"].includes(mode))return "Select a non-human target.";
  if(x.operations.length>=s.b.tavern||x.operations.some(o=>o.target===id))return "Agents already deployed.";
  if(mode==="sabotage"&&s.b.tavern<3)return "Requires Tavern level 3.";
  if(!pay(s,[mode==="sabotage"?100:25,0,0,0,0]))return "Need more gold.";
@@ -31,7 +31,7 @@ function spyOrder(s,id,mode){
 }
 function systemOrder(s,a,k,n){
  let x=systems(s),w=realmState(s);
- if(a==="siegetarget"){if(!["wall","keep","supplies"].includes(k))return "Invalid siege target.";systems(s).siegeTarget=k;return ""}if(a==="preset"){if(!["all","infantry","cavalry","siege","defence"].includes(k))return "Invalid army preset.";x.preset=k;return ""}
+ if(a==="formation"){if(!["balanced","assault","skirmish"].includes(k))return "Invalid formation.";x.formation=k;return ""}if(a==="siegetarget"){if(!["wall","keep","supplies"].includes(k))return "Invalid siege target.";systems(s).siegeTarget=k;return ""}if(a==="preset"){if(!["all","infantry","cavalry","siege","defence"].includes(k))return "Invalid army preset.";x.preset=k;return ""}
  if(a==="order"){if(!s.b.orders)return "Construct the Hall of Orders.";if(!["balanced","offence","defence","economy"].includes(k))return "Invalid military order.";x.order=k;return ""}
  if(a==="trainspy"){if(!s.b.tavern)return "Construct the Tavern.";if(x.spyReady)return "Spy training already underway.";if(!pay(s,[120,25,0,0,15]))return "Need 120 gold, 25 food and 15 iron.";x.spyReady=s.time+90;return ""}
  if(a==="spy")return spyOrder(s,Number(k),"scout");

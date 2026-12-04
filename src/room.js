@@ -6,7 +6,7 @@ function makeRoom(now,token,mode="coop",config={}){
 }
 function joinRoom(room,token){
  if(room.members.length>=3)return "Room full.";
- let slot=room.members.length,s=fresh(),home=room.towns.filter(t=>t.owner===0&&!t.capital).sort((a,b)=>{let d=t=>Math.min(...room.members.map(m=>realmDistance(room.towns[m.state.homeId],t)));return Math.abs(d(a)-5)-Math.abs(d(b)-5)||a.id-b.id})[0];if(!home)return "No starting capital.";
+ let slot=room.members.length,s=fresh(),home=room.towns.filter(t=>t.owner===0&&!t.capital&&!t.founding).sort((a,b)=>{let d=t=>Math.min(...room.members.map(m=>realmDistance(room.towns[m.state.homeId],t)));return Math.abs(d(a)-5)-Math.abs(d(b)-5)||a.id-b.id})[0];if(!home)return "No starting capital.";
  home.owner=7+slot;home.capital=true;home.loyalty=100;home.level=1;home.wall=1;home.troops=0;
  s.slot=slot;s.homeId=home.id;s.sharedWorld=true;s.time=room.members[0].state.time;s.joinTime=s.time;s.speed=room.speed;s.world=newRealm(room.members[0].state.world.seed,room.towns.length);s.world.towns=room.towns;strategy(s).difficulty=strategy(room.members[0].state).difficulty;systems(s).victory=systems(room.members[0].state).victory;s.world.round=Math.floor(s.time/60);extras(s).lastRound=Math.floor(s.time/60);room.members.push({token,state:s,seen:Date.now()});return ""
 }
