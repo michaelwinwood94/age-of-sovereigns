@@ -5,7 +5,7 @@ function province(s,t){
  if(!t.province||t.province.owner!==t.owner){let b=Object.fromEntries(DEFS.map(d=>[d[0],["stables","siege","academy","hospital"].includes(d[0])||EXTRA_BUILDINGS.some(x=>x[0]===d[0])?0:1]));b.keep=Math.max(1,t.level);b.wall=Math.max(0,t.wall);b.house=Math.max(1,Math.ceil((t.troops||0)/25));b.store=Math.max(1,Math.floor(t.level/2));let u=Object.fromEntries(UNITS.map(x=>[x[0],0]));u.spear=t.troops||0;t.province={b,u,q:[],role:t.role||"balanced",owner:t.owner}}
  return t.province
 }
-function provinceCap(t){return t.province?500+500*t.province.b.store:500+t.level*250}
+function provinceCap(t){return t.province?storage(t.province):500+t.level*250}
 function provincePop(p){return crew(p.u)+p.q.filter(q=>q.type==="train").reduce((n,q)=>n+q.n*unitDef(q.id)[9],0)}
 function provinceSync(t){let p=t.province;if(p){t.level=p.b.keep;t.wall=p.b.wall;t.troops=crew(p.u);t.role=p.role}}
 function provinceOrder(s,id,kind,key,n=1){
