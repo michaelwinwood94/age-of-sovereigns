@@ -26,6 +26,6 @@ The build extracts preserved artwork from backup/v0.3.4/worker.js, and writes th
 
 ## Scope
 
-28 buildings, 18 trainable unit types, 500 settlements, independent provincial development, cooperative or opt-in competitive three-player campaigns, 23 AFK controls, trade, espionage, research, loyalty, quests, and commander progression. Competitive raids do not permanently capture human capitals. Offline progress is elapsed-time catch-up, bounded to 24 real hours, not an always-running background app. Longer absences may need repeated batches.
+28 buildings, 18 trainable unit types, 100, 250 or 500 settlements on a sparse 125×125 realm, regional illustrated villages and a world overview, independent provincial development, cooperative or opt-in competitive three-player campaigns, 23 AFK controls, trade, espionage, research, loyalty, quests, commander progression, morale, siege targets, timed allied troop gifts and coordinated raid arrivals. Competitive raids do not permanently capture human capitals. Offline progress is elapsed-time catch-up, bounded to 24 real hours, not an always-running background app. Longer absences may need repeated batches.
 
-Original city and building images are preserved; additional institution illustrations are SVG, not Blender models. Full game balancing and native iPhone testing remain ongoing.
+Original city and building images are preserved; additional institution illustrations are SVG, not Blender models. Full game balancing and native iPhone testing remain ongoing. The realm artwork is original SVG and does not reuse Tribal Wars assets.
