@@ -33,3 +33,7 @@ Original city and building images are preserved; additional institution illustra
 ## V0.11.0 map-first interface
 
 The game opens directly on the Realm. Tap or click a settlement to inspect it and issue commands; hover on desktop for a brief summary. The compact top bar shows resource totals, with production details available by clicking each resource. The legend and orders are separate overlays. Old world coordinates migrate to the organic map while retaining settlement IDs and ownership. New travel times reflect the revised geography.
+
+## V0.12.0 settlement and terrain artwork
+
+The regional map uses twelve reusable original axonometric SVG architectural models (four development tiers with three variants each). Hamlets progress to market towns, walled cities and royal fortresses at keep levels 3, 6 and 9. The new terrain contains shaded woodland, mountain ridges and branching rivers. Merchant convoys appear as cart markers on the map. Navigation and script requests prefer the network while retaining an offline cache fallback. These projected illustrations are not Blender models; terrain remains decorative rather than a pathfinding constraint.
