@@ -13,7 +13,7 @@ function holdingGarrison(s,id,n){let t=realmState(s).towns[id];if(!t||id===homeI
 function worldTransfer(s,id,amount=100){let t=realmState(s).towns[id];if(!t||id===homeId(s)||t.owner!==playerOwner(s))return "Select owned holding.";let take=t.r.map((v,i)=>Math.min(v,Math.max(0,storage(s)-s.r[i]),amount));if(!take.some(Boolean))return "Nothing to collect.";take.forEach((v,i)=>{t.r[i]-=v;s.r[i]+=v});return ""}
 function extraOrder(s,a,k,n){
  let x=extras(s),w=realmState(s);
- if(a==="exploration"){x.settings.fog=!x.settings.fog;return ""}if(a==="afkpreset")return afkPreset(s,k);if(a==="province")return provinceCommand(s,k,n);if(a.startsWith("strategy:"))return strategyOrder(s,a.slice(9),k,n);if(a.startsWith("system:"))return systemOrder(s,a.slice(7),k,n);if(a==="research")return techOrder(s,k);
+ if(a==="found")return foundOrder(s,String(k));if(a==="exploration"){x.settings.fog=!x.settings.fog;return ""}if(a==="afkpreset")return afkPreset(s,k);if(a==="province")return provinceCommand(s,k,n);if(a.startsWith("strategy:"))return strategyOrder(s,a.slice(9),k,n);if(a.startsWith("system:"))return systemOrder(s,a.slice(7),k,n);if(a==="research")return techOrder(s,k);
  if(a==="quest")return questClaim(s,k);
  if(a==="expedition")return expedition(s,Number(n)||25);
  if(a==="holdingUpgrade")return holdingUpgrade(s,Number(k));
