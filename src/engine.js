@@ -69,6 +69,6 @@ function runCouncil(s){
   for(let i=1;i<5;i++)if(s.r[i]>=cap*.9&&s.r[i]-25>=Math.max(a.reserve,cap*.75)&&s.r[0]+Math.floor([0,3,4,5,8][i]/2)*25<=cap){order(s,"sell",i);log(s,"Council sold surplus resources.");break}
  }
 }
-function catchUp(s,now){ensureSystems(s);s.last=Math.max(now-86400000,Math.min(now,Number(s.last)||now));const elapsed=Math.max(0,(now-s.last)/1000),speed=Math.max(0,s.speed);if(!speed){s.last=now;return 0}const seconds=Math.min(86400,elapsed*speed);s.afk=elapsed>120;if(seconds>0)advance(s,seconds);s.last+=seconds/speed*1000;s.afk=false;return seconds}
+function catchUp(s,now){ensureSystems(s);s.last=Math.max(now-86400000,Math.min(now,Number(s.last)||now));const elapsed=Math.max(0,(now-s.last)/1000),speed=Math.max(0,s.speed);if(!speed){s.last=now;return 0}const seconds=Math.min(7200,elapsed*speed);s.afk=elapsed>120;if(seconds>0)advance(s,seconds);s.last+=seconds/speed*1000;s.afk=false;return seconds}
 
 DEFS.push(["academy","Royal Academy","Train nobles to claim settlements",0,0,0,[250,50,200,180,80],90],["hospital","Hospital","Recover wounded troops",0,0,0,[120,50,100,100,30],60]);PREREQ.academy=[["keep",4],["market",3]];PREREQ.hospital=[["keep",2],["house",2]];UNITS.push(["axe","Axemen",12,4,[35,15,5,0,4],12,"barracks",5,2,1,"Offensive infantry"],["pike","Pikemen",7,22,[45,18,10,0,8],15,"barracks",8,4,1,"Heavy anti-cavalry infantry"],["men","Men-at-arms",22,20,[70,25,0,0,15],22,"barracks",10,6,2,"Heavy infantry"],["mountedarcher","Mounted Archers",20,10,[80,35,10,0,10],18,"stables",3,3,2,"Mobile ranged force"]);
