@@ -21,7 +21,7 @@ async function remoteConnect(action){
 }
 async function remoteSync(command=null){
  if(!remote)return;if(remoteBusy){if(command)note("Connection busy. Try again.");return}remoteBusy=true;
- try{const data=await remoteRequest(command?"command":"state",remote.code,{token:remote.token,...(command?{command}:{})});acceptRemote(data,remote.code);if(data.error)note(data.error);if(data.state&&(!document.activeElement||!["INPUT","SELECT"].includes(document.activeElement.tagName)||command))render();if(!data.state)remoteFailed=true}catch{remoteFailed=true;if(command)note("Connection unavailable; order not confirmed.")}finally{remoteBusy=false}
+ try{const data=await remoteRequest(command?"command":"state",remote.code,{token:remote.token,...(command?{command}:{})});acceptRemote(data,remote.code);if(data.error)note(data.error);if(data.state&&!mapDrag&&(!document.activeElement||!["INPUT","SELECT"].includes(document.activeElement.tagName)||command))render();if(!data.state)remoteFailed=true}catch{remoteFailed=true;if(command)note("Connection unavailable; order not confirmed.")}finally{remoteBusy=false}
 }
 function remoteLeave(){localStorage.removeItem("aos-coop-session");location.reload()}
 document.addEventListener("click",ev=>{
