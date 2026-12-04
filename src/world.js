@@ -6,15 +6,15 @@ function newRealm(seed=72941){
  const cells=Array.from({length:625},(_,i)=>i).filter(i=>i!==312);for(let i=cells.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]]}
  const towns=[{id:0,name:"Ashford",x:12,y:12,owner:7,level:1,loyalty:100,wall:1,troops:0,r:[0,0,0,0,0],bonus:0}];
  for(let i=1;i<500;i++){let cell=cells[i-1],x=cell%25,y=Math.floor(cell/25),near=Math.hypot(x-12,y-12)<4,owner=near||rand()<.52?0:1+Math.floor(rand()*6),level=near?1:1+Math.floor(rand()*3);towns.push({id:i,name:p[(i-1)%25]+q[Math.floor((i-1)/25)],x,y,owner,level,loyalty:100,wall:owner?level:0,troops:near?2+Math.floor(rand()*4):5+Math.floor(rand()*level*5),r:[50,70,80,60,35].map(v=>v*level),bonus:Math.floor(rand()*5)})}
- return {seed,towns,missions:[],reports:[],intel:{},next:1,round:0,nobles:0,wounded:{},diplomacy:{},nobleReady:0}
+ const world={seed,towns,missions:[],reports:[],intel:{},next:1,round:0,nobles:0,wounded:{},diplomacy:{},nobleReady:0};layoutRealm(world,true);return world
 }
 function playerOwner(s){return 7+(s.slot||0)}
 function homeId(s){return s.homeId||0}
 function homeTown(s){return realmState(s).towns[homeId(s)]}
 function factionName(s,id){return id===playerOwner(s)?"Your kingdom":id>=7?"Allied player "+(id-6):REALM_FACTIONS[id]}
-function realmState(s){return s.world ||= newRealm()}
+function realmState(s){const w=s.world ||= newRealm();layoutRealm(w);return w}
 function realmReport(s,t){let w=realmState(s);w.reports.unshift({at:Math.floor(s.time),text:t});w.reports=w.reports.slice(0,100);log(s,t)}
-function realmDistance(a,b){return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
+function realmDistance(a,b){return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)/5)}
 function realmDefense(t,a){return typedDefence(enemyArmy(t),a)+Math.max(0,t.wall*12*(t.role==="fortress"?1.5:1)-siegePower(a))}
 function realmArmy(s,pct){return presetArmy(s,pct)}
 function realmAway(s){return realmState(s).missions.reduce((n,m)=>n+crew(m.army||{}),0)}
@@ -67,3 +67,15 @@ function realmStep(s,dt){
  let a=council(s);if(a.heal&&s.b.hospital&&s.r[1]>a.reserve+s.b.hospital*5*3*UNITS.length)realmHeal(s);
  if(a.raid&&w.missions.length===0){let army=realmArmy(s,50);if(crew(s.u)-crew(army)>=a.garrison){let t=w.towns.filter(t=>t.owner===0&&w.intel[t.id]&&militaryAttack(s,army)>=Math.max(1,realmDefense(t,army)*2)).sort((x,y)=>realmDistance(homeTown(s),x)-realmDistance(homeTown(s),y))[0];if(t)realmOrder(s,"raid",t.id,50)}}
 }
+
+/* Sparse 125×125 realm. Existing saves retain all IDs, ownership and armies. */
+function layoutRealm(w,newWorld=false){
+ if(!w.towns?.length||w.towns[0].mapV===2)return w;
+ const rand=realmRandom((w.seed||72941)+8261);
+ const hubs=[[20,23],[100,22],[21,100],[100,99],[63,16],[64,111]];
+ for(const t of w.towns){t.x=+(t.x*5+2.5+(t.id===0?0:(rand()-.5)*1.2)).toFixed(2);t.y=+(t.y*5+2.5+(t.id===0?0:(rand()-.5)*1.2)).toFixed(2);t.mapV=2;
+ if(newWorld&&t.owner>0&&t.owner<7){let best=0,dist=Infinity;for(let i=0;i<hubs.length;i++){let d=Math.hypot(t.x-hubs[i][0],t.y-hubs[i][1]);if(d<dist){best=i;dist=d}}t.owner=best+1}
+ }
+ return w
+}
+function provinceNumber(t){return Math.min(4,Math.floor(t.x/25))+5*Math.min(4,Math.floor(t.y/25))}
