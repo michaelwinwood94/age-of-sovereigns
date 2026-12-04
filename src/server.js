@@ -7,7 +7,7 @@ export class CampaignRoom extends DurableObject {
   if(action==="create"){if(room)return {error:"Room already exists."};token=crypto.randomUUID()+crypto.randomUUID();room=makeRoom(Date.now(),token);index=0}
   else if(!room)return {error:"Room not found."};
   else if(action==="join"){attachRoom(room);advanceRoom(room,Date.now());token=crypto.randomUUID()+crypto.randomUUID();const err=joinRoom(room,token);if(err)return {error:err};index=room.members.length-1}
-  else {index=room.members.findIndex(m=>m.token===body.token);if(index<0)return {error:"Invalid room session."};attachRoom(room);advanceRoom(room,Date.now());if(action==="command"){let err=roomCommand(room,index,body.command||{});if(err)return {error:err,...roomView(room,index)}}else if(action!=="state")return {error:"Unknown request."}}
+  else {index=room.members.findIndex(m=>m.token===body.token);if(index<0)return {error:"Invalid room session."};attachRoom(room);advanceRoom(room,Date.now());if(action==="command"){let err=roomCommand(room,index,body.command||{});if(err){this.sql.exec("INSERT INTO campaign (id,data) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",packRoom(room));return {error:err,...roomView(room,index)}}}else if(action!=="state")return {error:"Unknown request."}}
   room.members[index].seen=Date.now();this.sql.exec("INSERT INTO campaign (id,data) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",packRoom(room));
   return {...roomView(room,index),...(token?{token}:{}),slot:index}
  }
