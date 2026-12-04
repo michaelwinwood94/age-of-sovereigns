@@ -19,7 +19,7 @@ for(const [id,name,desc,c,d,req] of EXTRA_BUILDINGS){DEFS.push([id,name,desc,0,0
 UNITS.push(["berserker","Berserkers",32,8,[90,40,10,0,20],25,"barracks",11,7,2,"Elite offensive infantry"],["knight","Royal Knights",48,30,[180,85,0,0,55],40,"stables",12,9,4,"Elite heavy cavalry"]);
 function militaryAttack(s,army){let total=combatPower(army),ranged=UNITS.filter(u=>["archer","crossbow","mountedarcher","ballista"].includes(u[0])).reduce((a,u)=>a+(army[u[0]]||0)*u[2],0);let x=systems(s);return (total+ranged*(s.b.range||0)*.025)*(1+tech(s,"tactics")*.1+heroBonus(s,"marshal")+(x.order==="offence"?.12:0)+(s.b.cathedral||0)*.01)}
 function systems(s){return s.systems||={preset:"all",order:"balanced",spies:0,spyReady:0,operations:[],spyReports:[],flags:[],victory:"conquest",won:false,achievement:{},provinceClaims:[]}}
-function ensureSystems(s){for(const [id] of EXTRA_BUILDINGS)if(!Number.isInteger(s.b[id]))s.b[id]=0;for(const u of UNITS)if(!Number.isInteger(s.u[u[0]]))s.u[u[0]]=0;systems(s);let x=extras(s);x.settings.offlineSafe??=true;return s}
+function ensureSystems(s){for(const [id] of EXTRA_BUILDINGS)if(!Number.isInteger(s.b[id]))s.b[id]=0;for(const u of UNITS)if(!Number.isInteger(s.u[u[0]]))s.u[u[0]]=0;systems(s);let x=extras(s);x.settings.offlineSafe??=true;strategyInit(s);return s}
 function presetArmy(s,pct){let preset=systems(s).preset;return Object.fromEntries(UNITS.map(u=>[u[0],Math.floor((s.u[u[0]]||0)*pct/100)*(preset==="all"||preset==="infantry"&&u[6]==="barracks"||preset==="cavalry"&&u[6]==="stables"||preset==="siege"&&u[6]==="siege"||preset==="defence"&&u[3]>=u[2]?1:0)]))}
 function spyOrder(s,id,mode){
  let x=systems(s),t=realmState(s).towns[id];if(!s.b.tavern||x.spies<1)return "Build a tavern and train spies first.";
@@ -44,7 +44,7 @@ function systemStep(s){
  let x=systems(s),w=realmState(s);
  if(x.spyReady&&s.time>=x.spyReady){x.spies++;x.spyReady=0;realmReport(s,"An intelligence agent is ready.")}
  for(const o of [...x.operations])if(s.time>=o.at){const t=w.towns[o.target];let success=t.owner<7&&((t.wall||0)<s.b.tavern+3||o.mode==="scout");if(success){w.intel[t.id]={at:Math.floor(s.time),troops:t.troops,wall:t.wall,loyalty:t.loyalty,resources:[...t.r]};if(o.mode==="sabotage"){t.wall=Math.max(0,t.wall-1);t.r[0]=Math.max(0,t.r[0]-50)}x.spies++;extras(s).hero.xp+=10}x.spyReports.unshift({target:t.name,mode:o.mode,success});x.spyReports=x.spyReports.slice(0,20);realmReport(s,(success?"Successful":"Failed")+" "+o.mode+" operation at "+t.name+".");x.operations.splice(x.operations.indexOf(o),1)}
- const own=w.towns.filter(t=>t.owner===playerOwner(s)),provinces=new Set(own.map(t=>Math.floor(t.x/5)+5*Math.floor(t.y/5)));
+ strategyStep(s);const own=w.towns.filter(t=>t.owner===playerOwner(s)),provinces=new Set(own.map(t=>Math.floor(t.x/5)+5*Math.floor(t.y/5)));
  const goal=x.victory==="conquest"?own.length>=50:x.victory==="economy"?rank(s)===3&&s.r.every(v=>v>=storage(s)*.9)&&own.length>=10:false;
  if(goal&&!x.won){x.won=true;realmReport(s,"Campaign victory achieved. Continue in sandbox or start another world.")}
  if(own.length>=5&&!x.achievement.expansion){x.achievement.expansion=true;x.flags.push("Banner of expansion");realmReport(s,"Achievement unlocked: five settlements.")}
