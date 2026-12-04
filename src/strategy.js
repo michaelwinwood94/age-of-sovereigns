@@ -1,7 +1,7 @@
 
 /* Realm logistics, configurable governors, faction diplomacy and battle records. */
 const PERSONALITIES=["Independent","Conqueror","Industrialist","Merchant","Guardian","Opportunist","Diplomat"];
-const STRATEGY_AUTOS=[["balance","Balance resource production"],["storage","Upgrade storage before full"],["housing","Expand housing before full"],["spy","Train intelligence agents"],["noble","Train nobles for expansion"],["repair","Fortify owned holdings"],["template","Apply capital development template"],["army","Maintain selected troop targets"],["recall","Recall vulnerable raids when threatened"],["suspend","Suspend expeditions during threats"],["supply","Send supplies to needy holdings"],["scout","Scout nearby free settlements"]];
+const STRATEGY_AUTOS=[["balance","Balance resource production"],["storage","Upgrade storage before full"],["housing","Expand housing before full"],["spy","Train intelligence agents"],["noble","Train nobles for expansion"],["repair","Fortify owned holdings"],["template","Apply capital development template"],["army","Maintain selected troop targets"],["recall","Recall vulnerable raids when threatened"],["suspend","Suspend expeditions during threats"],["supply","Send supplies to needy holdings"],["scout","Scout nearby free settlements"],["expand","Conquer scouted free villages"]];
 function strategy(s){let z=systems(s);return z.strategy||={auto:{},targets:{},buildTargets:{},convoys:[],battles:[],reputation:{},offers:{},difficulty:"normal",events:[],lastEvent:0}}
 function strategyInit(s){let z=strategy(s);for(const [k] of STRATEGY_AUTOS)z.auto[k]??=(k==="suspend");return z}
 function ownedHolding(s,id){let t=realmState(s).towns[id];return t&&t.id!==homeId(s)&&t.owner===playerOwner(s)?t:null}
@@ -48,7 +48,8 @@ function strategyStep(s){
  if(z.auto.repair)for(const t of w.towns)if(ownedHolding(s,t.id)&&t.wall<t.level&&t.r[3]>=50){if(t.province)provinceOrder(s,t.id,"build","wall");else{t.r[3]-=50;t.wall++}}
  if(z.auto.supply&&s.b.market&&z.convoys.length<s.b.market){let t=w.towns.find(t=>ownedHolding(s,t.id)&&t.r[1]<50);if(t&&s.r[1]>a.reserve+100)convoyOrder(s,t.id,"send",1,100)}
  if(z.auto.recall&&threat){let m=w.missions.find(m=>m.kind==="raid");if(m)systemOrder(s,"recall",m.id)}
- if(z.auto.scout&&!threat&&s.r[0]>=a.reserve+10&&w.missions.length===0){let t=w.towns.filter(t=>t.owner===0&&!w.intel[t.id]).sort((a,b)=>realmDistance(homeTown(s),a)-realmDistance(homeTown(s),b))[0];if(t)realmOrder(s,"scout",t.id)}
+ if(z.auto.expand&&!threat&&w.nobles>0&&w.missions.length===0){let army=realmArmy(s,50);if(crew(s.u)-crew(army)>=a.garrison){let target=w.towns.filter(t=>t.owner===0&&!t.founding&&w.intel[t.id]&&campaignBattle(s,army,t).power>=Math.max(1,realmDefense(t,army)*2)).sort((a,b)=>realmDistance(homeTown(s),a)-realmDistance(homeTown(s),b))[0];if(target)realmOrder(s,"conquer",target.id,50)}}
+ if(z.auto.scout&&!threat&&s.r[0]>=a.reserve+10&&w.missions.length===0){let t=w.towns.filter(t=>t.owner===0&&!t.founding&&!w.intel[t.id]).sort((a,b)=>realmDistance(homeTown(s),a)-realmDistance(homeTown(s),b))[0];if(t)realmOrder(s,"scout",t.id)}
  let round=Math.floor(s.time/60);if(round>=z.lastEvent+120){z.lastEvent=round;let res=round%5;let amount=50+10*s.b.keep;s.r[res]=Math.min(storage(s),s.r[res]+amount);let text="A travelling merchant donated "+amount+" "+["gold","food","timber","stone","iron"][res]+".";z.events.unshift(text);z.events=z.events.slice(0,10);realmReport(s,text)}
 }
 
