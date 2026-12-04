@@ -31,7 +31,7 @@ function spyOrder(s,id,mode){
 }
 function systemOrder(s,a,k,n){
  let x=systems(s),w=realmState(s);
- if(a==="preset"){if(!["all","infantry","cavalry","siege","defence"].includes(k))return "Invalid army preset.";x.preset=k;return ""}
+ if(a==="siegetarget"){if(!["wall","keep","supplies"].includes(k))return "Invalid siege target.";systems(s).siegeTarget=k;return ""}if(a==="preset"){if(!["all","infantry","cavalry","siege","defence"].includes(k))return "Invalid army preset.";x.preset=k;return ""}
  if(a==="order"){if(!s.b.orders)return "Construct the Hall of Orders.";if(!["balanced","offence","defence","economy"].includes(k))return "Invalid military order.";x.order=k;return ""}
  if(a==="trainspy"){if(!s.b.tavern)return "Construct the Tavern.";if(x.spyReady)return "Spy training already underway.";if(!pay(s,[120,25,0,0,15]))return "Need 120 gold, 25 food and 15 iron.";x.spyReady=s.time+90;return ""}
  if(a==="spy")return spyOrder(s,Number(k),"scout");
