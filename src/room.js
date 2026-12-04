@@ -10,10 +10,14 @@ function joinRoom(room,token){
  home.owner=7+slot;home.capital=true;home.loyalty=100;home.level=1;home.wall=1;home.troops=0;
  s.slot=slot;s.homeId=home.id;s.sharedWorld=true;s.time=room.members[0].state.time;s.speed=room.speed;s.world=newRealm();s.world.towns=room.towns;s.world.round=Math.floor(s.time/60);extras(s).lastRound=Math.floor(s.time/60);room.members.push({token,state:s,seen:Date.now()});return ""
 }
-function attachRoom(room){for(const m of room.members){m.state.world.towns=room.towns;m.state.speed=room.speed;ensureSystems(m.state)}}
+function allianceState(room){return room.alliance||={gold:0,tech:{economy:0,warfare:0,logistics:0},chat:[]}}
+function attachRoom(room){const a=allianceState(room);for(const m of room.members){m.state.world.towns=room.towns;m.state.speed=room.speed;ensureSystems(m.state);m.state.allianceTech={...a.tech}}}
 function advanceRoom(room,now){attachRoom(room);room.last=Math.max(now-86400000,room.last);let elapsed=Math.max(0,Math.floor((now-room.last)/1000));if(!elapsed)return;let dt=Math.min(86400,elapsed*room.speed);for(const m of room.members){m.state.afk=!m.seen||now-m.seen>120000;advance(m.state,dt);m.state.afk=false;m.state.last=now;const h=homeTown(m.state);h.level=m.state.b.keep;h.wall=m.state.b.wall;h.troops=crew(m.state.u)}room.last=room.speed?Math.min(now,Math.max(now-86400000,room.last)+dt/room.speed*1000):now}
 function roomCommand(room,index,cmd){
  const s=room.members[index].state,{a,k,n}=cmd;
+ if(a==="chat"){let msg=String(k||"").trim();if(!msg||msg.length>200)return "Message must contain 1–200 characters.";let al=allianceState(room);al.chat.push({slot:index,text:msg,at:Date.now()});al.chat=al.chat.slice(-50);return ""}
+ if(a==="donate"){let v=Number(n);if(!Number.isInteger(v)||v<1||v>1000||!pay(s,[v,0,0,0,0]))return "Invalid donation or insufficient gold.";allianceState(room).gold+=v;return ""}
+ if(a==="allianceResearch"){let al=allianceState(room);if(!Object.hasOwn(al.tech,k))return "Unknown alliance technology.";let level=al.tech[k],cost=500*(level+1);if(level>=5||al.gold<cost)return "Maximum level or insufficient treasury funds.";al.gold-=cost;al.tech[k]++;attachRoom(room);return ""}
  if(a==="speed"){let v=Number(k);if(index!==0)return "Only the host can change speed.";if(![0,1,5,10,25,50].includes(v))return "Invalid speed.";room.speed=v;for(const m of room.members)m.state.speed=v;return ""}
  if(a==="build"||a==="train"||a==="buy"||a==="sell")return order(s,a,k,Number(n));
  if(a==="council"){if(!["build","recruit","trade","raid","heal"].includes(k))return "Invalid standing order.";council(s)[k]=!council(s)[k];return ""}
@@ -26,5 +30,5 @@ function roomCommand(room,index,cmd){
  if(a==="gift"){const target=room.members[Number(k)];let amount=Number(n);if(!target||target===room.members[index]||!Number.isInteger(amount)||amount<1||amount>1000)return "Invalid recipient or amount.";let t=target.state;if(t.r[0]+amount>storage(t)||!pay(s,[amount,0,0,0,0]))return "Not enough gold or recipient storage.";t.r[0]+=amount;realmReport(t,"An ally sent "+amount+" gold.");return ""}
  return "Unsupported command."
 }
-function roomView(room,index){return {state:room.members[index].state,players:room.members.map((m,i)=>({slot:i,capital:homeTown(m.state).name,level:m.state.b.keep})),host:index===0,speed:room.speed,backlog:Math.max(0,Date.now()-room.last)}}
+function roomView(room,index){attachRoom(room);return {state:room.members[index].state,players:room.members.map((m,i)=>({slot:i,capital:homeTown(m.state).name,level:m.state.b.keep})),host:index===0,alliance:allianceState(room),speed:room.speed,backlog:Math.max(0,Date.now()-room.last)}}
 function packRoom(room){return JSON.stringify({...room,members:room.members.map(m=>({token:m.token,seen:m.seen,state:{...m.state,world:{...m.state.world,towns:[]}}}))})}
