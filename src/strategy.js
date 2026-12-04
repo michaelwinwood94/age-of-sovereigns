@@ -3,7 +3,7 @@
 const PERSONALITIES=["Independent","Conqueror","Industrialist","Merchant","Guardian","Opportunist","Diplomat"];
 const STRATEGY_AUTOS=[["balance","Balance resource production"],["storage","Upgrade storage before full"],["housing","Expand housing before full"],["spy","Train intelligence agents"],["noble","Train nobles for expansion"],["repair","Fortify owned holdings"],["template","Apply capital development template"],["army","Maintain selected troop targets"],["recall","Recall vulnerable raids when threatened"],["suspend","Suspend expeditions during threats"],["supply","Send supplies to needy holdings"],["scout","Scout nearby free settlements"]];
 function strategy(s){let z=systems(s);return z.strategy||={auto:{},targets:{},buildTargets:{},convoys:[],battles:[],reputation:{},offers:{},difficulty:"normal",events:[],lastEvent:0}}
-function strategyInit(s){let z=strategy(s);for(const [k] of STRATEGY_AUTOS)z.auto[k]??=false;return z}
+function strategyInit(s){let z=strategy(s);for(const [k] of STRATEGY_AUTOS)z.auto[k]??=(k==="suspend");return z}
 function ownedHolding(s,id){let t=realmState(s).towns[id];return t&&t.id!==homeId(s)&&t.owner===playerOwner(s)?t:null}
 function convoyCapacity(s){return 100*Math.max(1,s.b.market)}
 function convoyOrder(s,id,direction,resource,amount){
