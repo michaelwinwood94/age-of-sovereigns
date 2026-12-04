@@ -14,7 +14,7 @@ function homeTown(s){return realmState(s).towns[homeId(s)]}
 function factionName(s,id){return id===playerOwner(s)?"Your kingdom":id>=7?"Allied player "+(id-6):REALM_FACTIONS[id]}
 function realmState(s){const w=s.world ||= newRealm();layoutRealm(w);return w}
 function realmReport(s,t){let w=realmState(s);w.reports.unshift({at:Math.floor(s.time),text:t});w.reports=w.reports.slice(0,100);log(s,t)}
-function realmDistance(a,b){return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)/5)}
+function realmDistance(a,b){return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)/10)}
 function realmDefense(t,a){return typedDefence(enemyArmy(t),a)+Math.max(0,t.wall*12*(t.role==="fortress"?1.5:1)-siegePower(a))}
 function realmArmy(s,pct){return presetArmy(s,pct)}
 function realmAway(s){return realmState(s).missions.reduce((n,m)=>n+crew(m.army||{}),0)}
@@ -70,16 +70,18 @@ function realmStep(s,dt){
 
 /* Sparse 125×125 realm. Existing saves retain all IDs, ownership and armies. */
 function layoutRealm(w,newWorld=false){
- if(!w.towns?.length||w.towns[0].mapV===2)return w;
- const rand=realmRandom((w.seed||72941)+8261);
- const hubs=[[20,23],[100,22],[21,100],[100,99],[63,16],[64,111]];
- for(const t of w.towns){t.x=+(t.x*5+2.5+(t.id===0?0:(rand()-.5)*1.2)).toFixed(2);t.y=+(t.y*5+2.5+(t.id===0?0:(rand()-.5)*1.2)).toFixed(2);t.mapV=2;
- if(newWorld&&t.owner>0&&t.owner<7){let best=0,dist=Infinity;for(let i=0;i<hubs.length;i++){let d=Math.hypot(t.x-hubs[i][0],t.y-hubs[i][1]);if(d<dist){best=i;dist=d}}t.owner=best+1}
+ if(!w.towns?.length||w.towns[0].mapV===3)return w;
+ const rng=realmRandom((w.seed||72941)+19847),points=[{x:125,y:125}],home=w.towns[0],near=w.towns.slice(1).sort((a,b)=>Math.hypot(a.x-home.x,a.y-home.y)-Math.hypot(b.x-home.x,b.y-home.y)).slice(0,12),nearIds=new Set(near.map(t=>t.id)),rest=w.towns.slice(1).filter(t=>!nearIds.has(t.id));
+ const hubs=[[36,39],[200,43],[46,200],[202,199],[125,33],[125,221]];
+ home.x=125;home.y=125;home.mapV=3;
+ for(const t of [...near,...rest]){
+  let point=null;for(let i=0;i<30000;i++){let x,y;if(nearIds.has(t.id)&&i<2000){let ang=rng()*Math.PI*2,rad=8+Math.sqrt(rng())*24;x=125+Math.cos(ang)*rad;y=125+Math.sin(ang)*rad}else{x=5+rng()*240;y=5+rng()*240;if(i<10000&&Math.hypot(x-125,y-125)<34)continue;let density=.62+.22*Math.sin(x/21)*Math.cos(y/28);if(i<10000&&rng()>density)continue}if(points.every(p=>Math.hypot(x-p.x,y-p.y)>=6.5)){point={x:+x.toFixed(3),y:+y.toFixed(3)};break}}
+  if(!point)throw Error("World placement exhausted");points.push(point);Object.assign(t,point,{mapV:3});
+  if(newWorld){if(nearIds.has(t.id)){t.owner=0;t.level=1;t.wall=0;t.troops=2+Math.floor(rng()*4)}else if(t.owner>0&&t.owner<7){let best=0,dist=Infinity;for(let i=0;i<hubs.length;i++){let d=Math.hypot(t.x-hubs[i][0],t.y-hubs[i][1]);if(d<dist){best=i;dist=d}}t.owner=best+1}}
  }
  return w
 }
-function provinceNumber(t){return Math.min(4,Math.floor(t.x/25))+5*Math.min(4,Math.floor(t.y/25))}
-
+function provinceNumber(t){return Math.min(4,Math.floor(t.x/50))+5*Math.min(4,Math.floor(t.y/50))}
 function battleMorale(s,t){let home=homeTown(s),local=realmState(s).towns.some(v=>v.owner===playerOwner(s)&&provinceNumber(v)===provinceNumber(t)),size=Math.max(1,s.b.keep/(t.level||1));return Math.max(.7,Math.min(1,1-(size>3?.06*(size-3):0)-(!local&&s.b.cathedral<1?.08:0)))}
 function aiExpansion(s,w){
  let faction=1+Math.floor(w.round/12)%6,candidates=w.towns.filter(t=>t.owner===faction&&t.troops>=15);

@@ -26,6 +26,10 @@ The build extracts preserved artwork from backup/v0.3.4/worker.js, and writes th
 
 ## Scope
 
-28 buildings, 18 trainable unit types, 100, 250 or 500 settlements on a sparse 125×125 realm, regional illustrated villages and a world overview, independent provincial development, cooperative or opt-in competitive three-player campaigns, 23 AFK controls, trade, espionage, research, loyalty, quests, commander progression, morale, siege targets, timed allied troop gifts and coordinated raid arrivals. Competitive raids do not permanently capture human capitals. Offline progress is elapsed-time catch-up, bounded to 24 real hours, not an always-running background app. Longer absences may need repeated batches.
+28 buildings, 18 trainable unit types, 100, 250 or 500 settlements on a organic 250×250 realm, full-screen regional map with illustrated villages, hover summaries, settlement action pop-ups, a legend and a world overview, independent provincial development, cooperative or opt-in competitive three-player campaigns, 23 AFK controls, trade, espionage, research, loyalty, quests, commander progression, morale, siege targets, timed allied troop gifts and coordinated raid arrivals. Competitive raids do not permanently capture human capitals. Offline progress is elapsed-time catch-up, bounded to 24 real hours, not an always-running background app. Longer absences may need repeated batches.
 
 Original city and building images are preserved; additional institution illustrations are SVG, not Blender models. Full game balancing and native iPhone testing remain ongoing. The realm artwork is original SVG and does not reuse Tribal Wars assets.
+
+## V0.11.0 map-first interface
+
+The game opens directly on the Realm. Tap or click a settlement to inspect it and issue commands; hover on desktop for a brief summary. The compact top bar shows resource totals, with production details available by clicking each resource. The legend and orders are separate overlays. Old world coordinates migrate to the organic map while retaining settlement IDs and ownership. New travel times reflect the revised geography.
