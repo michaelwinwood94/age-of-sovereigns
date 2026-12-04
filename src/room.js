@@ -1,14 +1,14 @@
 
 /* Shared campaign core: one persistent room, three independently controlled capitals. */
-function makeRoom(now,token,mode="coop"){
- const state=fresh();state.slot=0;state.homeId=0;state.sharedWorld=true;state.speed=50;state.joinTime=0;const w=realmState(state);w.towns[0].capital=true;
- return {version:1,mode:mode==="competitive"?"competitive":"coop",speed:50,last:now,towns:w.towns,members:[{token,state,seen:now}]}
+function makeRoom(now,token,mode="coop",config={}){
+ const state=setupCampaign(fresh(),config);state.slot=0;state.homeId=0;state.sharedWorld=true;state.joinTime=0;const w=realmState(state);w.towns[0].capital=true;
+ return {version:1,mode:mode==="competitive"?"competitive":"coop",speed:state.speed,last:now,towns:w.towns,members:[{token,state,seen:now}]}
 }
 function joinRoom(room,token){
  if(room.members.length>=3)return "Room full.";
  let slot=room.members.length,s=fresh(),home=room.towns.filter(t=>t.owner===0&&!t.capital).sort((a,b)=>{let d=t=>Math.min(...room.members.map(m=>realmDistance(room.towns[m.state.homeId],t)));return Math.abs(d(a)-5)-Math.abs(d(b)-5)||a.id-b.id})[0];if(!home)return "No starting capital.";
  home.owner=7+slot;home.capital=true;home.loyalty=100;home.level=1;home.wall=1;home.troops=0;
- s.slot=slot;s.homeId=home.id;s.sharedWorld=true;s.time=room.members[0].state.time;s.joinTime=s.time;s.speed=room.speed;s.world=newRealm();s.world.towns=room.towns;s.world.round=Math.floor(s.time/60);extras(s).lastRound=Math.floor(s.time/60);room.members.push({token,state:s,seen:Date.now()});return ""
+ s.slot=slot;s.homeId=home.id;s.sharedWorld=true;s.time=room.members[0].state.time;s.joinTime=s.time;s.speed=room.speed;s.world=newRealm(room.members[0].state.world.seed,room.towns.length);s.world.towns=room.towns;strategy(s).difficulty=strategy(room.members[0].state).difficulty;systems(s).victory=systems(room.members[0].state).victory;s.world.round=Math.floor(s.time/60);extras(s).lastRound=Math.floor(s.time/60);room.members.push({token,state:s,seen:Date.now()});return ""
 }
 function allianceState(room){return room.alliance||={gold:0,tech:{economy:0,warfare:0,logistics:0},chat:[]}}
 function attachRoom(room){const a=allianceState(room);for(const m of room.members){m.state.world.towns=room.towns;m.state.speed=room.speed;ensureSystems(m.state);m.state.allianceTech=competitive(room)?{}:{...a.tech};m.state.roomMode=room.mode||"coop"}}
@@ -25,7 +25,7 @@ function roomCommand(room,index,cmd){
  if(a==="worldnoble")return realmNoble(s);
  if(a==="worldheal")return realmHeal(s);
  if(a==="worldtruce"){let id=Number(k);return diplomacyOrder(s,id,peaceful(s,id)?"war":"truce")}
- if(["worldscout","worldraid","worldconquer","worldsupport","worldtransfer"].includes(a)){let id=Number(k);if(!Number.isInteger(id)||id<0||id>=500)return "Invalid settlement.";return realmOrder(s,a.slice(5),id,Number(n))}
+ if(["worldscout","worldraid","worldconquer","worldsupport","worldtransfer"].includes(a)){let id=Number(k);if(!Number.isInteger(id)||id<0||id>=room.towns.length)return "Invalid settlement.";return realmOrder(s,a.slice(5),id,Number(n))}
  if(typeof a==="string"&&a.startsWith("extra:"))return extraOrder(s,a.slice(6),k,Number(n));
  if(a==="gift"){if(competitive(room))return "Resource gifts are disabled in competitive mode.";const target=room.members[Number(k)];let amount=Number(n);if(!target||target===room.members[index]||!Number.isInteger(amount)||amount<1||amount>1000)return "Invalid recipient or amount.";let t=target.state;if(t.r[0]+amount>storage(t)||!pay(s,[amount,0,0,0,0]))return "Not enough gold or recipient storage.";t.r[0]+=amount;realmReport(t,"An ally sent "+amount+" gold.");return ""}
  return "Unsupported command."
