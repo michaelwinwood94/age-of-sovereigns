@@ -15,7 +15,7 @@ function factionName(s,id){return id===playerOwner(s)?"Your kingdom":id>=7?"Alli
 function realmState(s){return s.world ||= newRealm()}
 function realmReport(s,t){let w=realmState(s);w.reports.unshift({at:Math.floor(s.time),text:t});w.reports=w.reports.slice(0,100);log(s,t)}
 function realmDistance(a,b){return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
-function realmDefense(t,a){return t.troops*5+Math.max(0,t.wall*12*(t.role==="fortress"?1.5:1)-siegePower(a))}
+function realmDefense(t,a){return typedDefence(enemyArmy(t),a)+Math.max(0,t.wall*12*(t.role==="fortress"?1.5:1)-siegePower(a))}
 function realmArmy(s,pct){return presetArmy(s,pct)}
 function realmAway(s){return realmState(s).missions.reduce((n,m)=>n+crew(m.army||{}),0)}
 function realmWounded(s){return crew(realmState(s).wounded)}
@@ -32,7 +32,7 @@ function realmOrder(s,kind,id,pct=50){
  if(kind==="conquer"&&(s.b.academy<1||w.nobles<1))return "Train a noble at the Royal Academy first.";
  const army=realmArmy(s,pct);if(!crew(army))return "Not enough available troops.";
  if(kind==="conquer")w.nobles--;for(const k in army)s.u[k]-=army[k];
- w.missions.push({id:w.next++,kind,target:id,left:Math.ceil(realmDistance(home,t)*20*(siegePower(army)>0?1.5:1)/(1+tech(s,"logistics")*.1+(s.allianceTech?.logistics||0)*.04)),army,noble:kind==="conquer",loot:[]});return ""
+ w.missions.push({id:w.next++,kind,target:id,left:marchTime(s,home,t,army),army,noble:kind==="conquer",loot:[]});return ""
 }
 function realmNoble(s){let w=realmState(s);if(s.b.academy<1)return "Build the Royal Academy.";if(w.nobleReady)return "A noble is already training.";if(!pay(s,[400,100,150,150,100]))return "Need 400 gold, 100 food, 150 timber, 150 stone and 100 iron.";w.nobleReady=s.time+120;return ""}
 function realmHeal(s){let w=realmState(s);if(!s.b.hospital)return "Build a hospital.";let healed=0;for(const u of UNITS){let n=Math.min(w.wounded[u[0]]||0,Math.floor(s.b.hospital*5/u[9]));if(n&&pay(s,[0,n*3,0,0,0])){w.wounded[u[0]]-=n;s.u[u[0]]+=n;healed+=n}}return healed?"":"No recoverable troops or insufficient food."}
@@ -40,25 +40,25 @@ function realmResolve(s,m){
  let w=realmState(s),t=w.towns[m.target];
  if(m.kind==="return"){for(const k in m.army)s.u[k]+=m.army[k];if(m.noble)w.nobles++;(m.loot||[]).forEach((v,i)=>s.r[i]=Math.min(storage(s),s.r[i]+v));return true}
  if(m.kind==="scout"){w.intel[t.id]={at:Math.floor(s.time),troops:t.troops,wall:t.wall,loyalty:t.loyalty};realmReport(s,"Scouts reported from "+t.name+".");return true}
- if(m.kind==="support"&&t.owner===playerOwner(s)){t.troops+=crew(m.army);realmReport(s,"Reinforcements arrived at "+t.name+".");return true}
+ if(m.kind==="support"&&t.owner===playerOwner(s)){let p=province(s,t);for(let k in m.army)p.u[k]=(p.u[k]||0)+m.army[k];provinceSync(t);realmReport(s,"Reinforcements arrived at "+t.name+".");return true}
  let noble=m.noble,loot=[];
  if(t.owner<7&&!peaceful(s,t.owner)&&m.kind!=="support"){
  let power=militaryAttack(s,m.army),def=realmDefense(t,m.army),result=battleForecast(power,def),win=result.win,ratio=def/Math.max(1,power+def),loss=result.loss;
  let dead=0,wounds=0;for(const u of UNITS){let n=m.army[u[0]]||0,k=Math.min(n,Math.round(n*loss));m.army[u[0]]=n-k;let h=s.b.hospital?Math.floor(k*Math.min(.8,.35+tech(s,"medicine")*.08)):0;w.wounded[u[0]]=(w.wounded[u[0]]||0)+h;dead+=k-h;wounds+=h}
- t.troops=Math.max(0,t.troops-Math.round(t.troops*(win?.8:ratio*.3)));t.wall=Math.max(0,t.wall-Math.floor(siegePower(m.army)/30));
- if(win){s.wins++;extras(s).hero.xp+=25;loot=t.r.map(v=>Math.min(v,Math.floor(crew(m.army)*8/5)));loot.forEach((v,i)=>t.r[i]-=v);
- if(noble){t.loyalty=Math.max(0,t.loyalty-30);if(t.loyalty===0){t.owner=playerOwner(s);t.loyalty=30;let n=Math.min(3,m.army.spear||0);m.army.spear-=n;t.troops=n;noble=false;realmReport(s,"Captured "+t.name+"! Collect its production in Realm.")}} 
+ provincialDamage(t,win?.8:ratio*.3);t.wall=Math.max(0,t.wall-Math.floor(siegePower(m.army)/30));
+ if(win){s.wins++;extras(s).hero.xp+=25;loot=t.r.map(v=>Math.min(v,Math.floor(troopCarry(m.army)/5)));loot.forEach((v,i)=>t.r[i]-=v);
+ if(noble){t.loyalty=Math.max(0,t.loyalty-30);if(t.loyalty===0){delete t.province;t.owner=playerOwner(s);t.loyalty=30;let n=Math.min(3,m.army.spear||0);m.army.spear-=n;t.troops=n;noble=false;realmReport(s,"Captured "+t.name+"! Collect its production in Realm.")}} 
  }else{s.losses++;noble=false}
  battleRecord(s,t,power,def,win,dead,wounds,loot,t.loyalty);realmReport(s,(win?"Victory at ":"Defeat at ")+t.name+" · "+dead+" lost, "+wounds+" wounded"+(m.noble&&win?" · loyalty "+t.loyalty+"%":"")+".");
  }
- m.kind="return";m.noble=noble;m.loot=loot;m.left=Math.ceil(realmDistance(homeTown(s),t)*20);return false
+ m.kind="return";m.noble=noble;m.loot=loot;m.left=marchTime(s,homeTown(s),t,m.army);return false
 }
 function realmStep(s,dt){
  let w=realmState(s);if(w.nobleReady&&s.time>=w.nobleReady){w.nobles++;w.nobleReady=0;realmReport(s,"A noble is ready.")}
  for(const m of [...w.missions]){m.left-=dt;if(m.left<=0&&realmResolve(s,m))w.missions.splice(w.missions.indexOf(m),1)}
  if(Math.floor(s.time/60)<=w.round)return;w.round=Math.floor(s.time/60);
  for(const t of w.towns){if(t.id===0||t.capital)continue;if(s.sharedWorld&&(t.owner>=7?t.owner!==playerOwner(s):s.slot!==0))continue;
-  let cap=500+t.level*250;t.r=t.r.map((v,i)=>Math.min(cap,v+t.level*(i===t.bonus?9:3)*(t.owner===2?1.2:t.owner===3&&i===0?1.3:1)*(t.owner===playerOwner(s)?(1+tech(s,"governance")*.1+(t.role==="industry"&&i>=2||t.role==="farm"&&i===1||t.role==="trade"&&i===0?.5:0)):1)));
+  let cap=provinceCap(t);if(t.owner!==playerOwner(s))t.r=t.r.map((v,i)=>Math.min(cap,v+t.level*(i===t.bonus?9:3)*(t.owner===2?1.2:t.owner===3&&i===0?1.3:1)*(t.owner===playerOwner(s)?(1+tech(s,"governance")*.1+(t.role==="industry"&&i>=2||t.role==="farm"&&i===1||t.role==="trade"&&i===0?.5:0)):1)));
   if(w.round%5===0&&!w.missions.some(m=>m.target===t.id&&m.kind==="conquer"))t.loyalty=Math.min(100,t.loyalty+1+(t.owner===playerOwner(s)?Math.floor((s.b.cathedral||0)/3):0));
   if(t.owner>0&&t.owner<7){if(t.troops<t.level*20&&t.r[0]>=16&&t.r[1]>=8&&t.r[2]>=4){t.r[0]-=16;t.r[1]-=8;t.r[2]-=4;t.troops+=t.owner===1&&t.troops+2<=t.level*20?2:1}
    else if(t.level<12&&t.r[0]>=80*t.level&&t.r[2]>=65*t.level&&t.r[3]>=60*t.level){t.r[0]-=80*t.level;t.r[2]-=65*t.level;t.r[3]-=60*t.level;t.level++;t.wall++}}
