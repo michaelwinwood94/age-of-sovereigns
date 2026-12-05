@@ -58,9 +58,9 @@ function realmStep(s,dt){
  for(const m of [...w.missions]){m.left=Math.max(0,m.left-dt);if(m.left<=0&&(!m.joint||m.kind!=="raid")&&realmResolve(s,m))w.missions.splice(w.missions.indexOf(m),1)}
  if(Math.floor(s.time/60)<=w.round)return;w.round=Math.floor(s.time/60);
  for(const t of w.towns){if(t.id===0||t.capital||t.founding)continue;if(s.sharedWorld&&(t.owner>=7?t.owner!==playerOwner(s):s.slot!==0))continue;
-  let cap=provinceCap(t);if(t.owner!==playerOwner(s))t.r=t.r.map((v,i)=>Math.min(cap,v+t.level*(i===t.bonus?9:3)*(t.owner===2?1.2:t.owner===3&&i===0?1.3:1)*(t.owner===playerOwner(s)?(1+tech(s,"governance")*.1+(t.role==="industry"&&i>=2||t.role==="farm"&&i===1||t.role==="trade"&&i===0?.5:0)):1)));
+  let cap=provinceCap(t);if(t.owner!==playerOwner(s))t.r=t.r.map((v,i)=>Math.min(cap,v+pace(s).production*t.level*(i===t.bonus?9:3)*(t.owner===2?1.2:t.owner===3&&i===0?1.3:1)*(t.owner===playerOwner(s)?(1+tech(s,"governance")*.1+(t.role==="industry"&&i>=2||t.role==="farm"&&i===1||t.role==="trade"&&i===0?.5:0)):1)));
   if(w.round%5===0&&!w.missions.some(m=>m.target===t.id&&m.kind==="conquer"))t.loyalty=Math.min(100,t.loyalty+1+(t.owner===playerOwner(s)?Math.floor((s.b.cathedral||0)/3):0));
-  if(t.owner>0&&t.owner<7){if(t.troops<t.level*20&&t.r[0]>=16&&t.r[1]>=8&&t.r[2]>=4){t.r[0]-=16;t.r[1]-=8;t.r[2]-=4;t.troops+=t.owner===1&&t.troops+2<=t.level*20?2:1}
+  if(t.owner>0&&t.owner<7&&w.round%Math.max(1,Math.round(pace(s).build/2))===0){if(t.troops<t.level*20&&t.r[0]>=16&&t.r[1]>=8&&t.r[2]>=4){t.r[0]-=16;t.r[1]-=8;t.r[2]-=4;t.troops+=t.owner===1&&t.troops+2<=t.level*20?2:1}
    else if(t.level<12&&t.r[0]>=80*t.level&&t.r[2]>=65*t.level&&t.r[3]>=60*t.level){t.r[0]-=80*t.level;t.r[2]-=65*t.level;t.r[3]-=60*t.level;t.level++;t.wall++}}
  }
  if(w.round%12===0&&(!s.sharedWorld||s.slot===0)){rivalDiplomacy(s,w);rivalLaunch(s,w)}
@@ -92,8 +92,8 @@ function aiExpansion(s,w){
  let cost=Math.max(1,Math.ceil(t.troops/3+t.wall/2)),garrison=Math.max(1,Math.floor((ai.troops-cost)/4));if(ai.troops-cost-garrison<5||ai.r[0]<40||ai.r[1]<20)return;
  ai.r[0]-=40;ai.r[1]-=20;ai.troops-=cost+garrison;t.owner=faction;t.troops=garrison;t.loyalty=40;t.wall=Math.max(0,t.wall-1)
 }
-function campaignConfig(input={}){return {count:[100,250,500].includes(Number(input.count))?Number(input.count):500,speed:[1,5,10,25,50].includes(Number(input.speed))?Number(input.speed):50,difficulty:["easy","normal","hard"].includes(input.difficulty)?input.difficulty:"normal",victory:["conquest","economy","sandbox"].includes(input.victory)?input.victory:"conquest",seed:Number.isInteger(Number(input.seed))&&Number(input.seed)>0?Number(input.seed)>>>0:72941}}
-function setupCampaign(s,config){let q=campaignConfig(config);s.world=newRealm(q.seed,q.count);s.speed=q.speed;ensureSystems(s);strategy(s).difficulty=q.difficulty;systems(s).victory=q.victory;return s}
+function campaignConfig(input={}){return {pace:Object.hasOwn(PACES,input.pace)?input.pace:"rapid",count:[100,250,500].includes(Number(input.count))?Number(input.count):500,speed:[1,5,10,25,50].includes(Number(input.speed))?Number(input.speed):50,difficulty:["easy","normal","hard"].includes(input.difficulty)?input.difficulty:"normal",victory:["conquest","economy","sandbox"].includes(input.victory)?input.victory:"conquest",seed:Number.isInteger(Number(input.seed))&&Number(input.seed)>0?Number(input.seed)>>>0:72941}}
+function setupCampaign(s,config){let q=campaignConfig(config);s.world=newRealm(q.seed,q.count);s.speed=q.speed;s.pace=q.pace;ensureSystems(s);strategy(s).difficulty=q.difficulty;systems(s).victory=q.victory;return s}
 
 /* Shared deterministic geography. Coordinates are world units, not screen pixels. */
 const RIVER_LINES=[[[0,65],[35,61],[64,71],[95,85],[119,96],[144,130],[148,157],[183,190],[215,200],[249,213]],[[119,96],[145,80],[170,45],[193,19],[213,0]]];
