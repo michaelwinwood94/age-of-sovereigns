@@ -13,7 +13,7 @@ function provinceOrder(s,id,kind,key,n=1){
  let f={b:p.b,u:p.u,q:p.q,r:t.r,march:[],world:{missions:[],wounded:{}},extra:{expeditions:[]}};
  if(kind==="build"){let d=DEFS.find(d=>d[0]===key);if(!d)return "Unknown building.";let err=buildLock(f,key);if(err)return err;if(p.q.filter(q=>q.type==="build").length>=4||p.q.some(q=>q.type==="build"&&q.id===key))return "Construction queue full or already ordered.";if(!pay(f,cost(d,p.b[key])))return "Insufficient provincial resources.";let dur=buildDuration(d,p.b[key]);p.q.push({type:"build",id:key,left:dur,n:1});return ""}
  if(kind==="train"){let u=unitDef(key);if(!u||!Number.isInteger(n)||n<1||n>100)return "Invalid recruit order.";let err=canTrain(f,key);if(err)return err;if(provincePop(p)+n*u[9]>capacity(f)||p.q.filter(q=>q.type==="train"&&branch(q.id)===u[6]).length>=4)return "Housing or recruitment queue full.";if(!pay(f,u[4].map(v=>v*n)))return "Insufficient provincial resources.";p.q.push({type:"train",id:key,n,left:Math.ceil(u[5]*n/Math.sqrt(p.b[u[6]]))});return ""}
- if(kind==="role"){if(!["balanced","industry","farm","fortress","trade"].includes(key))return "Invalid role.";p.role=key;provinceSync(t);return ""}
+ if(kind==="governor"){if(!["on","off"].includes(key))return "Invalid governor setting.";p.governor=key;return ""}if(kind==="role"){if(!["balanced","industry","farm","fortress","trade"].includes(key))return "Invalid role.";p.role=key;provinceSync(t);return ""}
  if(kind==="move"){let u=unitDef(key);if(!u||!Number.isInteger(n)||n<1||n>100||p.u[key]<n)return "Insufficient troops.";let z=strategy(s);z.troopTransfers??=[];if(z.troopTransfers.length>=12)return "Transfer limit reached.";if(usedCrew(s)+n*u[9]>capacity(s))return "Capital housing is full.";p.u[key]-=n;z.troopTransfers.push({from:id,unit:key,n,at:s.time+Math.ceil(realmDistance(homeTown(s),t)*20)});provinceSync(t);return ""}
  return "Unknown provincial order."
 }
@@ -25,8 +25,8 @@ function provinceStep(s,dt){
  for(let m of [...(z.troopTransfers||[])])if(m.at<=s.time){s.u[m.unit]+=m.n;z.troopTransfers.splice(z.troopTransfers.indexOf(m),1);realmReport(s,"Provincial troops arrived at the capital.")}
 }
 function transferCrew(s){return (strategy(s).troopTransfers||[]).reduce((n,m)=>n+m.n*unitDef(m.unit)[9],0)}
-function provinceGovern(s,t){let p=province(s,t);if(!p)return;if(!p.q.some(q=>q.type==="build")){let ids=["store","house","farm","wood","stone","iron","market","keep","wall","barracks"];ids.sort((a,b)=>p.b[a]-p.b[b]);for(let id of ids){let d=DEFS.find(d=>d[0]===id);if(t.r.every((v,i)=>v-cost(d,p.b[id])[i]>=Math.min(50,v))&&!provinceOrder(s,t.id,"build",id))break}}
- if(p.u.spear<p.b.keep*5&&!p.q.some(q=>q.type==="train"))provinceOrder(s,t.id,"train","spear",1)
+function provinceGovern(s,t){let p=province(s,t);if(!p||p.governor==="off")return;if(!p.q.some(q=>q.type==="build")){let ids=["store","house","farm","wood","stone","iron","market","keep","wall","barracks"];let role=p.role;const priority=role==="fortress"?["wall","house","barracks"]:role==="industry"?["wood","stone","iron"]:role==="farm"?["farm","store"]:role==="trade"?["market","store"]:[];ids.sort((a,b)=>(p.b[a]-(priority.includes(a)?2:0))-(p.b[b]-(priority.includes(b)?2:0)));for(let id of ids){let d=DEFS.find(d=>d[0]===id);if(t.r.every((v,i)=>v-cost(d,p.b[id])[i]>=Math.min(50,v))&&!provinceOrder(s,t.id,"build",id))break}}
+ if(p.u.spear<p.b.keep*(p.role==="fortress"?8:5)&&!p.q.some(q=>q.type==="train")&&t.r.every((v,i)=>v-unitDef("spear")[4][i]>=Math.min(50,v)))provinceOrder(s,t.id,"train","spear",1)
 }
 function provinceCommand(s,k,n){let [id,kind,key]=String(k).split(":");return provinceOrder(s,Number(id),kind,key,Number(n))}
 function unitClass(u){return u[6]==="stables"?1:["archer","crossbow","ballista"].includes(u[0])?2:0}
