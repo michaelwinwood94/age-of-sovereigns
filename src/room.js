@@ -83,8 +83,8 @@ function jointStep(room){
  provincialDamage(target,result.win?.8:def/Math.max(1,total+def)*.3);
  let siege=0;for(let {s,m} of eligible){let dead=0,wounds=0,f=formationProfile(s,m.army,m.formation||"balanced");for(let u of UNITS){let n=m.army[u[0]]||0,k=Math.min(n,Math.round(n*Math.min(.98,result.loss*f.loss))),h=s.b.hospital?Math.floor(k*Math.min(.8,.35+tech(s,"medicine")*.08)):0;m.army[u[0]]=n-k;let w=realmState(s);w.wounded[u[0]]=(w.wounded[u[0]]||0)+h;dead+=k-h;wounds+=h}m.jointResult={dead,wounds};lootCap+=troopCarry(m.army);siege+=siegePower(m.army)}
  target.wall=Math.max(0,target.wall-Math.floor(siege/30));if(target.province)target.province.b.wall=target.wall;
- let loot=result.win?target.r.map(v=>Math.min(v,Math.floor(lootCap/5))):[0,0,0,0,0];loot.forEach((v,i)=>target.r[i]-=v);
- for(let i=0;i<eligible.length;i++){let {s,m}=eligible[i];let share=loot.map(v=>Math.floor(v*troopCarry(m.army)/Math.max(1,lootCap)));m.loot=share;if(result.win){s.wins++;extras(s).hero.xp+=25}else s.losses++;battleRecord(s,target,total,def,result.win,m.jointResult.dead,m.jointResult.wounds,share,target.loyalty);realmReport(s,"Combined alliance "+(result.win?"victory":"defeat")+" at "+target.name+".");delete m.jointResult;delete m.joint;m.kind="return";m.left=m.total=Math.max(1,marchTime(s,homeTown(s),target,m.army))}
+ let loot=result.win?target.r.map(v=>Math.min(Math.floor(v),Math.floor(lootCap/5))):[0,0,0,0,0];
+ for(let i=0;i<eligible.length;i++){let {s,m}=eligible[i];let share=loot.map(v=>Math.floor(v*troopCarry(m.army)/Math.max(1,lootCap)));share.forEach((v,j)=>target.r[j]-=v);m.loot=share;if(result.win){s.wins++;extras(s).hero.xp+=25}else s.losses++;battleRecord(s,target,total,def,result.win,m.jointResult.dead,m.jointResult.wounds,share,target.loyalty);realmReport(s,"Combined alliance "+(result.win?"victory":"defeat")+" at "+target.name+".");delete m.jointResult;delete m.joint;m.kind="return";m.left=m.total=Math.max(1,marchTime(s,homeTown(s),target,m.army))}
  }
  for(let {s,m} of group)if(m.joint){delete m.joint;m.kind="return";m.loot=[];m.left=m.total=Math.max(1,marchTime(s,homeTown(s),target,m.army))}
  }
