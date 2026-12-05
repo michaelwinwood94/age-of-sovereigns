@@ -52,7 +52,7 @@ const COUNCIL_DEFAULTS={build:false,recruit:false,trade:false,raid:false,heal:fa
 function council(s){return s.automation ||= {...COUNCIL_DEFAULTS}}
 function safeSpend(s,c){return c.every((v,i)=>v===0||s.r[i]-v>=council(s).reserve)}
 function runCouncil(s){
- const a=council(s);
+ const a=council(s);if(governor(s).profile!=="manual"){governorTick(s);return}
  if(a.build&&!s.q.some(q=>q.type==="build")){
   const priorities=["store","house","farm","wood","stone","iron","market","keep","barracks","wall","smith","stables","siege","academy","hospital",...EXTRA_BUILDINGS.map(d=>d[0])];
   const choices=priorities.map(id=>DEFS.find(d=>d[0]===id)).filter(d=>buildingReady(s,d)&&safeSpend(s,cost(d,s.b[d[0]]))).sort((x,y)=>s.b[x[0]]-s.b[y[0]]);
