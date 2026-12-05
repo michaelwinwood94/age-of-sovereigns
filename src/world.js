@@ -34,7 +34,7 @@ function realmOrder(s,kind,id,pct=50){
  if(kind==="conquer")w.nobles--;for(const k in army)s.u[k]-=army[k];
  let duration=marchTime(s,home,t,army);w.missions.push({id:w.next++,kind,target:id,left:duration,total:duration,army,noble:kind==="conquer",loot:[],siegeTarget:systems(s).siegeTarget||"wall",formation:systems(s).formation||"balanced"});return ""
 }
-function realmNoble(s){let w=realmState(s);if(s.b.academy<1)return "Build the Royal Academy.";if(w.nobleReady)return "A noble is already training.";if(!pay(s,[400,100,150,150,100]))return "Need 400 gold, 100 food, 150 timber, 150 stone and 100 iron.";w.nobleReady=s.time+120;return ""}
+function realmNoble(s){let w=realmState(s);if(s.b.academy<1)return "Build the Royal Academy.";if(w.nobleReady)return "A noble is already training.";if(!pay(s,[400,100,150,150,100]))return "Need 400 gold, 100 food, 150 timber, 150 stone and 100 iron.";w.nobleReady=s.time+120*pace(s).train;return ""}
 function realmHeal(s){let w=realmState(s);if(!s.b.hospital)return "Build a hospital.";let healed=0;for(const u of UNITS){let n=Math.min(w.wounded[u[0]]||0,Math.floor(s.b.hospital*5/u[9]));if(n&&pay(s,[0,n*3,0,0,0])){w.wounded[u[0]]-=n;s.u[u[0]]+=n;healed+=n}}return healed?"":"No recoverable troops or insufficient food."}
 function realmResolve(s,m){
  let w=realmState(s),t=w.towns[m.target];
