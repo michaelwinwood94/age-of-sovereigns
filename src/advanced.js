@@ -34,7 +34,7 @@ function extraStep(s,dt){
  let round=Math.floor(s.time/60);if(round<=x.lastRound)return;x.lastRound=round;
  if(round%(strategy(s).difficulty==="hard"?15:strategy(s).difficulty==="easy"?60:30)===0&&s.b.keep>=3&&(!x.settings.protection||s.time>=14400)&&!(s.afk&&x.settings.offlineSafe)&&x.incoming.length===0){let near=w.towns.filter(t=>t.owner>0&&t.owner<7&&!peaceful(s,t.owner)&&t.troops>=10).sort((a,b)=>realmDistance(homeTown(s),a)-realmDistance(homeTown(s),b))[0];if(near){let soldiers=Math.max(1,Math.floor(near.troops*.25));near.troops-=soldiers;x.incoming.push({from:near.id,power:soldiers*4,at:s.time+120+(s.b.watch||0)*30});realmReport(s,"Incoming attack from "+near.name+"! Prepare defences.")}}
  if(x.auto.research&&!x.research){let t=TECHS.find(t=>tech(s,t[0])<5&&s.b[t[3]]>=t[4]&&safeSpend(s,t[5].map(v=>v*(tech(s,t[0])+1))));if(t)techOrder(s,t[0])}
- if(x.auto.collect)for(const t of w.towns)if(t.owner===playerOwner(s)&&t.id!==homeId(s))worldTransfer(s,t.id);
+ if(x.auto.collect){if(governor(s).profile!=="manual")governorCollect(s);else for(const t of w.towns)if(t.owner===playerOwner(s)&&t.id!==homeId(s))worldTransfer(s,t.id)}
  if(x.auto.govern)for(const t of w.towns)if(t.owner===playerOwner(s)&&t.id!==homeId(s)){provinceGovern(s,t)}
  if(x.auto.quests)for(const q of QUESTS)questClaim(s,q[0]);
  if(x.auto.expedition&&(!strategy(s).auto.suspend||!x.incoming.length)&&x.expeditions.length<1&&crew(s.u)-crew(realmArmy(s,25))>=council(s).garrison)expedition(s,25);
