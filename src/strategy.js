@@ -35,6 +35,7 @@ function strategyOrder(s,a,k,n){
 function strategyStep(s){
  let z=strategyInit(s),w=realmState(s),x=extras(s),a=council(s),threat=x.incoming.length>0;
  for(const c of [...z.convoys])if(c.at<=s.time){let t=ownedHolding(s,c.target),dest=c.direction==="collect"?s.r:t?.r,limit=c.direction==="collect"?storage(s):t?provinceCap(t):0;if(!dest){dest=s.r;limit=storage(s)}let received=Math.min(c.amount,Math.max(0,limit-dest[c.resource]));dest[c.resource]+=received;let left=c.amount-received;if(left){c.amount=left;c.at=s.time+60;continue}z.convoys.splice(z.convoys.indexOf(c),1);realmReport(s,"Merchant convoy completed.")}
+ if(s.activePlay)return;
  function tryBuild(id){let d=DEFS.find(d=>d[0]===id);return d&&buildingReady(s,d)&&safeSpend(s,cost(d,s.b[id]))&&!order(s,"build",id)}
  if(governor(s).profile==="manual"&&!s.q.some(q=>q.type==="build")){
   if(z.auto.storage&&s.r.some(v=>v>storage(s)*.85))tryBuild("store");
