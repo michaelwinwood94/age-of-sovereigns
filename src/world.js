@@ -55,7 +55,7 @@ function realmResolve(s,m){
 }
 function realmStep(s,dt){
  let w=realmState(s);rivalStep(s,w);foundingStep(s,w);if(w.nobleReady&&s.time>=w.nobleReady){w.nobles++;w.nobleReady=0;realmReport(s,"A noble is ready.")}
- for(const m of [...w.missions]){m.left-=dt;if(m.left<=0&&realmResolve(s,m))w.missions.splice(w.missions.indexOf(m),1)}
+ for(const m of [...w.missions]){m.left=Math.max(0,m.left-dt);if(m.left<=0&&(!m.joint||m.kind!=="raid")&&realmResolve(s,m))w.missions.splice(w.missions.indexOf(m),1)}
  if(Math.floor(s.time/60)<=w.round)return;w.round=Math.floor(s.time/60);
  for(const t of w.towns){if(t.id===0||t.capital||t.founding)continue;if(s.sharedWorld&&(t.owner>=7?t.owner!==playerOwner(s):s.slot!==0))continue;
   let cap=provinceCap(t);if(t.owner!==playerOwner(s))t.r=t.r.map((v,i)=>Math.min(cap,v+t.level*(i===t.bonus?9:3)*(t.owner===2?1.2:t.owner===3&&i===0?1.3:1)*(t.owner===playerOwner(s)?(1+tech(s,"governance")*.1+(t.role==="industry"&&i>=2||t.role==="farm"&&i===1||t.role==="trade"&&i===0?.5:0)):1)));
