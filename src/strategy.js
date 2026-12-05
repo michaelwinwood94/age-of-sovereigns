@@ -71,7 +71,7 @@ function governorBuildChoice(s){let g=governor(s),x=extras(s),cap=storage(s),a=c
 function governorTick(s){let g=governor(s),a=council(s),z=strategy(s),x=extras(s);
  if(a.build&&!s.q.some(q=>q.type==="build")){let id=governorBuildChoice(s);g.target=id||"";if(id){let d=DEFS.find(d=>d[0]===id),c=cost(d,s.b[id]);if(safeSpend(s,c)&&!order(s,"build",id)){g.reason="Building "+d[1];govLog(s,"build",d[1]+" → "+(s.b[id]+1))}else g.reason="Saving resources for "+d[1]}else g.reason="Development targets reached or blocked"}
  let desired=Math.max(a.garrison,Math.floor(capacity(s)*(g.profile==="defence"?.55:g.profile==="expansion"?.4:.3)));
- if(a.recruit){let pending=queuedCrew(s),need=Math.min(5,desired-pop(s)-pending,capacity(s)-usedCrew(s));if(rates(s)[1]<5)need=0;
+ if(a.recruit){let pending=queuedCrew(s),need=Math.min(5,desired-pop(s)-pending,capacity(s)-usedCrew(s));if(extras(s).settings.food)need=Math.max(0,Math.min(need,Math.floor((rates(s)[1]-8)/.12)-pending));
  if(need>0){let id=g.profile==="expansion"&&s.b.barracks>=4&&s.b.smith>=2&&s.u.spear>=a.garrison?"archer":"spear",u=unitDef(id);if(!trainLock(s,u,need)&&safeSpend(s,u[4].map(v=>v*need))&&!order(s,"train",id,need))govLog(s,"train","Recruited "+need+" "+u[1])}}
  if(a.trade&&s.b.market){let cap=storage(s);for(let i=1;i<5;i++)if(s.r[i]>cap*.9&&s.r[i]-25>=Math.max(a.reserve,cap*.75)&&s.r[0]+Math.floor([0,3,4,5,8][i]/2)*25<=cap){if(!order(s,"sell",i))govLog(s,"trade","Sold surplus "+["gold","food","timber","stone","iron"][i]);break}}
 }
